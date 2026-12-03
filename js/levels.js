@@ -1,0 +1,484 @@
+/* ==========================================================================
+   Robot Leap (G0045) - Level Definitions & Endless Mode Generator
+   Logical Canvas Size: 960 x 540
+   All coordinates are editable right here for quick tuning.
+   ========================================================================== */
+
+(function (global) {
+  "use strict";
+
+  const STAGE_WIDTH = 960;
+  const STAGE_HEIGHT = 540;
+
+  /**
+   * Three handcrafted campaign chambers.
+   * Each level fits within a single 960x540 screen.
+   */
+  const CAMPAIGN_LEVELS = [
+    // ----------------------------------------------------------------------
+    // LEVEL 1: Training Bay
+    // Teaches low, medium, and high charge jumps in a safe practice bay.
+    // ----------------------------------------------------------------------
+    {
+      id: 1,
+      name: "1. Training Bay",
+      subtitle: "Charge-Jump Calibration",
+      description: "Practice low, medium, and high jump charges.",
+      spawn: { x: 64, y: 424 },
+      showTutorialHint: true,
+      labels: [
+        { x: 114, y: 446, text: "SAFE ZONE" },
+        { x: 315, y: 426, text: "LOW" },
+        { x: 485, y: 396, text: "MED" },
+        { x: 295, y: 170, text: "BONUS" },
+        { x: 612, y: 166, text: "HIGH" }
+      ],
+      platforms: [
+        // Safe practice starting bay
+        { x: 24, y: 460, w: 180, h: 28 },
+        // Low-charge hop
+        { x: 260, y: 440, w: 110, h: 24 },
+        // Low-to-medium jump
+        { x: 425, y: 410, w: 120, h: 24 },
+        // Medium jump
+        { x: 675, y: 385, w: 130, h: 24 },
+        // Mid-air turnback ledge
+        { x: 425, y: 280, w: 110, h: 24 },
+        // Optional higher bonus platform (high charge)
+        { x: 240, y: 185, w: 110, h: 22 },
+        // Step toward exit (high enough to leave P4 -> P5 arc completely clear)
+        { x: 565, y: 180, w: 95, h: 24 },
+        // Clearly visible exit platform
+        { x: 785, y: 155, w: 140, h: 28 }
+      ],
+      movingPlatforms: [],
+      patrolHazards: [],
+      switchHazards: [],
+      batteries: [
+        { id: "l1_b1", x: 315, y: 406 },
+        { id: "l1_b2", x: 715, y: 350 },
+        { id: "l1_b3", x: 295, y: 150 } // Optional high-platform battery
+      ],
+      exit: { x: 862, y: 103, w: 38, h: 52 }
+    },
+
+    // ----------------------------------------------------------------------
+    // LEVEL 2: Conveyor Room
+    // Introduces a moving shuttle platform and a patrolling spark drone,
+    // with safe observation spots before each timing section.
+    // ----------------------------------------------------------------------
+    {
+      id: 2,
+      name: "2. Conveyor Room",
+      subtitle: "Moving Shuttle & Patrol Drone",
+      description: "Time your jumps with moving platforms and patrols.",
+      spawn: { x: 56, y: 428 },
+      showTutorialHint: false,
+      labels: [
+        { x: 268, y: 402, text: "OBSERVE" },
+        { x: 820, y: 231, text: "OBSERVE" }
+      ],
+      platforms: [
+        // Start platform
+        { x: 24, y: 464, w: 115, h: 26 },
+        // Safe observation deck before moving shuttle
+        { x: 195, y: 415, w: 145, h: 26 },
+        // Bonus high perch reachable by timing shuttle release
+        { x: 520, y: 255, w: 95, h: 20 },
+        // Landing deck after shuttle
+        { x: 745, y: 345, w: 185, h: 26 },
+        // Safe observation perch before patrolling drone (clear of shuttle landing arc)
+        { x: 765, y: 245, w: 110, h: 24 },
+        // Wide conveyor bridge patrolled by hazard
+        { x: 365, y: 225, w: 320, h: 24 },
+        // Exit platform (upper left)
+        { x: 108, y: 145, w: 155, h: 28 }
+      ],
+      movingPlatforms: [
+        {
+          x: 390,
+          y: 375,
+          w: 105,
+          h: 20,
+          xMin: 390,
+          xMax: 575,
+          speed: 92,
+          pauseTime: 0.4
+        }
+      ],
+      patrolHazards: [
+        {
+          x: 410,
+          y: 199,
+          w: 30,
+          h: 26,
+          xMin: 400,
+          xMax: 615,
+          speed: 110
+        }
+      ],
+      switchHazards: [],
+      batteries: [
+        { id: "l2_b1", x: 567, y: 220 }, // Reward for timing jump off moving platform
+        { id: "l2_b2", x: 525, y: 162 }, // Above patrol path
+        { id: "l2_b3", x: 825, y: 310 }
+      ],
+      exit: { x: 145, y: 93, w: 38, h: 52 }
+    },
+
+    // ----------------------------------------------------------------------
+    // LEVEL 3: Core Chamber
+    // Combines varied heights, a switching hazard with warning cue,
+    // a halfway safe resting checkpoint, and a final long jump.
+    // ----------------------------------------------------------------------
+    {
+      id: 3,
+      name: "3. Core Chamber",
+      subtitle: "Pulse Emitter & Final Leap",
+      description: "Read hazard warnings, rest halfway, and clear the long gap.",
+      spawn: { x: 54, y: 434 },
+      showTutorialHint: false,
+      labels: [
+        { x: 768, y: 281, text: "SAFE REST" },
+        { x: 240, y: 166, text: "LONG JUMP" }
+      ],
+      platforms: [
+        // Start platform
+        { x: 24, y: 470, w: 120, h: 26 },
+        // Low-mid step
+        { x: 195, y: 400, w: 95, h: 24 },
+        // High perch
+        { x: 345, y: 305, w: 100, h: 24 },
+        // Platform holding the switching plasma emitter
+        { x: 500, y: 365, w: 135, h: 24 },
+        // Halfway safe resting platform (acts as respawn checkpoint)
+        { x: 695, y: 295, w: 145, h: 26, isCheckpoint: true },
+        // Upper right step
+        { x: 515, y: 190, w: 110, h: 24 },
+        // Launch pad for the final long jump
+        { x: 310, y: 180, w: 110, h: 24 },
+        // Final exit platform across the wide gap
+        { x: 35, y: 165, w: 120, h: 28 }
+      ],
+      movingPlatforms: [],
+      patrolHazards: [],
+      switchHazards: [
+        {
+          x: 525,
+          y: 343,
+          w: 85,
+          h: 22,
+          offDuration: 1.6,
+          warnDuration: 0.9,
+          onDuration: 1.3
+        }
+      ],
+      batteries: [
+        { id: "l3_b1", x: 395, y: 270 },
+        { id: "l3_b2", x: 570, y: 155 },
+        { id: "l3_b3", x: 365, y: 145 }
+      ],
+      exit: { x: 68, y: 113, w: 38, h: 52 }
+    }
+  ];
+
+  /**
+   * Tested single-screen room templates for Endless Mode.
+   * Each template is guaranteed beatable; difficulty scales gaps/timing gently
+   * within strict bounds as roomNumber increases.
+   */
+  const ENDLESS_TEMPLATES = [
+    // Template A: Ascending Staircase with Patrol Bridge
+    function buildTemplateA(roomNum, diff) {
+      const gapBoost = Math.round(diff * 18);
+      const patrolSpeed = Math.round(95 + diff * 50);
+      return {
+        spawn: { x: 54, y: 428 },
+        platforms: [
+          { x: 24, y: 464, w: 130, h: 26 },
+          { x: 210 + gapBoost, y: 405, w: 115, h: 24 },
+          { x: 390 + gapBoost, y: 340, w: 120, h: 24 },
+          { x: 560, y: 260, w: 230, h: 24 },
+          { x: 815, y: 175, w: 120, h: 28 }
+        ],
+        movingPlatforms: [],
+        patrolHazards: [
+          {
+            x: 610,
+            y: 234,
+            w: 30,
+            h: 26,
+            xMin: 595,
+            xMax: 730,
+            speed: patrolSpeed
+          }
+        ],
+        switchHazards: [],
+        batteries: [
+          { id: `e${roomNum}_b1`, x: 265 + gapBoost, y: 370 },
+          { id: `e${roomNum}_b2`, x: 675, y: 195 }
+        ],
+        exit: { x: 860, y: 123, w: 38, h: 52 }
+      };
+    },
+
+    // Template B: Shuttle Crossing + Switching Pad
+    function buildTemplateB(roomNum, diff) {
+      const shuttleSpeed = Math.round(85 + diff * 48);
+      const offDur = Number((1.65 - diff * 0.4).toFixed(2));
+      return {
+        spawn: { x: 54, y: 414 },
+        platforms: [
+          { x: 24, y: 450, w: 140, h: 26 },
+          { x: 470, y: 365, w: 150, h: 24 },
+          { x: 685, y: 295, w: 115, h: 24 },
+          { x: 815, y: 205, w: 120, h: 28 }
+        ],
+        movingPlatforms: [
+          {
+            x: 200,
+            y: 410,
+            w: 105,
+            h: 20,
+            xMin: 195,
+            xMax: 335,
+            speed: shuttleSpeed,
+            pauseTime: 0.35
+          }
+        ],
+        patrolHazards: [],
+        switchHazards: [
+          {
+            x: 500,
+            y: 343,
+            w: 90,
+            h: 22,
+            offDuration: offDur,
+            warnDuration: 0.85,
+            onDuration: 1.25
+          }
+        ],
+        batteries: [
+          { id: `e${roomNum}_b1`, x: 315, y: 315 },
+          { id: `e${roomNum}_b2`, x: 742, y: 260 }
+        ],
+        exit: { x: 860, y: 153, w: 38, h: 52 }
+      };
+    },
+
+    // Template C: Zig-Zag Climb with Right-to-Left Exit
+    function buildTemplateC(roomNum, diff) {
+      const gapBoost = Math.round(diff * 16);
+      const offDur = Number((1.6 - diff * 0.35).toFixed(2));
+      return {
+        spawn: { x: 58, y: 430 },
+        platforms: [
+          { x: 24, y: 466, w: 135, h: 26 },
+          { x: 235 + gapBoost, y: 410, w: 125, h: 24 },
+          { x: 455 + gapBoost, y: 350, w: 130, h: 24 },
+          { x: 675, y: 270, w: 140, h: 24, isCheckpoint: true },
+          { x: 450, y: 195, w: 135, h: 24 },
+          { x: 200 - gapBoost, y: 165, w: 135, h: 28 }
+        ],
+        movingPlatforms: [],
+        patrolHazards: [],
+        switchHazards: [
+          {
+            x: 478 + gapBoost,
+            y: 328,
+            w: 84,
+            h: 22,
+            offDuration: offDur,
+            warnDuration: 0.85,
+            onDuration: 1.2
+          }
+        ],
+        batteries: [
+          { id: `e${roomNum}_b1`, x: 295 + gapBoost, y: 375 },
+          { id: `e${roomNum}_b2`, x: 515, y: 158 }
+        ],
+        exit: { x: 242 - gapBoost, y: 113, w: 38, h: 52 }
+      };
+    },
+
+    // Template D: Twin Shuttles & High Drone Bridge
+    function buildTemplateD(roomNum, diff) {
+      const shuttleSpeed = Math.round(80 + diff * 45);
+      const patrolSpeed = Math.round(90 + diff * 48);
+      return {
+        spawn: { x: 54, y: 414 },
+        platforms: [
+          { x: 24, y: 450, w: 130, h: 26 },
+          { x: 355, y: 370, w: 110, h: 24 },
+          { x: 675, y: 315, w: 130, h: 24 },
+          { x: 365, y: 200, w: 260, h: 24 },
+          { x: 110, y: 150, w: 145, h: 28 }
+        ],
+        movingPlatforms: [
+          {
+            x: 185,
+            y: 410,
+            w: 95,
+            h: 20,
+            xMin: 180,
+            xMax: 245,
+            speed: shuttleSpeed,
+            pauseTime: 0.35
+          },
+          {
+            x: 500,
+            y: 345,
+            w: 95,
+            h: 20,
+            xMin: 495,
+            xMax: 565,
+            speed: shuttleSpeed,
+            pauseTime: 0.35
+          }
+        ],
+        patrolHazards: [
+          {
+            x: 410,
+            y: 174,
+            w: 30,
+            h: 26,
+            xMin: 385,
+            xMax: 580,
+            speed: patrolSpeed
+          }
+        ],
+        switchHazards: [],
+        batteries: [
+          { id: `e${roomNum}_b1`, x: 410, y: 335 },
+          { id: `e${roomNum}_b2`, x: 495, y: 140 }
+        ],
+        exit: { x: 155, y: 98, w: 38, h: 52 }
+      };
+    },
+
+    // Template E: Center Tower Ascent
+    function buildTemplateE(roomNum, diff) {
+      const gapBoost = Math.round(diff * 15);
+      const patrolSpeed = Math.round(100 + diff * 45);
+      const offDur = Number((1.55 - diff * 0.35).toFixed(2));
+      return {
+        spawn: { x: 54, y: 430 },
+        platforms: [
+          { x: 24, y: 466, w: 120, h: 26 },
+          { x: 205 + gapBoost, y: 390, w: 115, h: 24 },
+          { x: 390, y: 305, w: 180, h: 24 },
+          { x: 655 + gapBoost, y: 245, w: 120, h: 24 },
+          { x: 455, y: 165, w: 155, h: 24 },
+          { x: 735, y: 140, w: 155, h: 28 }
+        ],
+        movingPlatforms: [],
+        patrolHazards: [
+          {
+            x: 420,
+            y: 279,
+            w: 30,
+            h: 26,
+            xMin: 405,
+            xMax: 530,
+            speed: patrolSpeed
+          }
+        ],
+        switchHazards: [
+          {
+            x: 490,
+            y: 143,
+            w: 84,
+            h: 22,
+            offDuration: offDur,
+            warnDuration: 0.85,
+            onDuration: 1.2
+          }
+        ],
+        batteries: [
+          { id: `e${roomNum}_b1`, x: 715 + gapBoost, y: 210 },
+          { id: `e${roomNum}_b2`, x: 532, y: 105 }
+        ],
+        exit: { x: 795, y: 88, w: 38, h: 52 }
+      };
+    },
+
+    // Template F: Final-Style Long Jump Vault
+    function buildTemplateF(roomNum, diff) {
+      const gapBoost = Math.round(diff * 18);
+      const shuttleSpeed = Math.round(88 + diff * 45);
+      return {
+        spawn: { x: 845, y: 428 },
+        platforms: [
+          { x: 790, y: 464, w: 145, h: 26 },
+          { x: 605 - gapBoost, y: 395, w: 115, h: 24 },
+          { x: 255, y: 315, w: 125, h: 24, isCheckpoint: true },
+          { x: 45, y: 230, w: 115, h: 24 },
+          { x: 255, y: 170, w: 120, h: 24 },
+          { x: 510 + gapBoost, y: 155, w: 140, h: 28 }
+        ],
+        movingPlatforms: [
+          {
+            x: 425,
+            y: 355,
+            w: 100,
+            h: 20,
+            xMin: 405,
+            xMax: 495,
+            speed: shuttleSpeed,
+            pauseTime: 0.35
+          }
+        ],
+        patrolHazards: [],
+        switchHazards: [],
+        batteries: [
+          { id: `e${roomNum}_b1`, x: 102, y: 195 },
+          { id: `e${roomNum}_b2`, x: 425, y: 125 }
+        ],
+        exit: { x: 570 + gapBoost, y: 103, w: 38, h: 52 }
+      };
+    }
+  ];
+
+  /**
+   * Builds a deep-cloned campaign level object so edits during runtime
+   * (like moving platforms or collected flags) do not mutate the definition.
+   */
+  function getCampaignLevel(index) {
+    const template = CAMPAIGN_LEVELS[index];
+    if (!template) return null;
+    return JSON.parse(JSON.stringify(template));
+  }
+
+  /**
+   * Generates a single-screen Endless Mode room from tested templates.
+   */
+  function generateEndlessRoom(roomNumber, lastTemplateIndex) {
+    let templateIndex = (roomNumber - 1) % ENDLESS_TEMPLATES.length;
+    if (roomNumber > ENDLESS_TEMPLATES.length) {
+      // Vary order after first full cycle while avoiding immediate repeats
+      const candidates = [];
+      for (let i = 0; i < ENDLESS_TEMPLATES.length; i++) {
+        if (i !== lastTemplateIndex) candidates.push(i);
+      }
+      templateIndex = candidates[Math.floor(Math.random() * candidates.length)];
+    }
+
+    const diff = Math.min(1, (roomNumber - 1) / 12);
+    const room = ENDLESS_TEMPLATES[templateIndex](roomNumber, diff);
+    room.id = `endless_${roomNumber}`;
+    room.name = `Endless Room ${roomNumber}`;
+    room.subtitle = `Sector ${roomNumber}`;
+    room.showTutorialHint = false;
+    room.labels = [];
+    room.templateIndex = templateIndex;
+    return room;
+  }
+
+  global.ROBOT_LEAP_LEVELS = {
+    STAGE_WIDTH,
+    STAGE_HEIGHT,
+    CAMPAIGN_LEVELS,
+    getCampaignLevel,
+    generateEndlessRoom
+  };
+})(window);

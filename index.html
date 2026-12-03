@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Robot Leap (G0045)</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Compact HUD bar (visible during gameplay, minimized on menus) -->
+    <header class="hud-bar" id="hud-bar" aria-label="Game status and controls">
+      <div class="hud-stats" id="hud-stats">
+        <div class="hud-item">
+          <span class="hud-label">CHAMBER</span>
+          <span class="hud-value" id="hud-level">1. Training Bay</span>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">SCORE</span>
+          <span class="hud-value" id="hud-score">0</span>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">TIME</span>
+          <span class="hud-value" id="hud-time">00:00</span>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">LIVES</span>
+          <span class="hud-value hud-lives" id="hud-lives" aria-live="polite">♥♥♥ 3</span>
+        </div>
+      </div>
+
+      <div class="hud-actions">
+        <button type="button" class="btn btn-sm btn-ghost" id="btn-toggle-touch" aria-pressed="false" title="Toggle on-screen touch controls">
+          Touch Pad
+        </button>
+        <button type="button" class="btn btn-sm btn-ghost hidden" id="btn-pause" title="Pause game (P or Esc)">
+          Pause
+        </button>
+        <button type="button" class="btn btn-sm btn-ghost hidden" id="btn-restart-hud" title="Restart current level (R)">
+          Restart
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Game Stage -->
+    <main class="stage-wrapper" id="stage-wrapper">
+      <canvas id="gameCanvas" width="960" height="540" aria-label="Robot Leap game canvas"></canvas>
+
+      <!-- 1. Loading Screen -->
+      <section class="overlay-screen" id="screen-loading" aria-label="Loading Robot Leap">
+        <div class="panel panel-compact">
+          <canvas id="loadingRobotCanvas" width="96" height="96" aria-hidden="true"></canvas>
+          <h1 class="game-title">ROBOT LEAP</h1>
+          <p class="subtitle">Test Unit G0045 // Booting Jump Module</p>
+          <div class="loading-bar-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="loading-progressbar">
+            <div class="loading-bar-fill" id="loading-bar-fill"></div>
+          </div>
+          <p class="loading-status" id="loading-status">Calibrating thrusters...</p>
+        </div>
+      </section>
+
+      <!-- 2. Main Menu -->
+      <section class="overlay-screen hidden" id="screen-menu" aria-label="Main Menu">
+        <div class="panel">
+          <div class="menu-header">
+            <span class="unit-tag">UNIT G0045</span>
+            <h1 class="game-title">ROBOT LEAP</h1>
+            <p class="subtitle">Charge-Jump Platformer</p>
+          </div>
+          <nav class="menu-buttons" aria-label="Primary menu">
+            <button type="button" class="btn btn-primary" id="btn-play">Play</button>
+            <button type="button" class="btn btn-secondary" id="btn-level-select">Level Select</button>
+            <button type="button" class="btn btn-secondary" id="btn-how-to-play">How to Play</button>
+          </nav>
+          <p class="menu-hint">Controls: A / D or Arrows to Move &bull; Hold Space to Charge &amp; Release to Jump</p>
+        </div>
+      </section>
+
+      <!-- 3. Level Select -->
+      <section class="overlay-screen hidden" id="screen-levels" aria-label="Level Select">
+        <div class="panel panel-wide">
+          <h2>Level Select</h2>
+          <div class="level-grid" id="level-grid">
+            <!-- Populated dynamically by game.js -->
+          </div>
+          <div class="panel-footer">
+            <button type="button" class="btn btn-secondary" id="btn-levels-back">Back</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. How to Play -->
+      <section class="overlay-screen hidden" id="screen-howto" aria-label="How to Play">
+        <div class="panel panel-wide">
+          <h2>How to Play</h2>
+          <ul class="howto-list">
+            <li>
+              <span class="key-badge">A / D</span> or <span class="key-badge">&larr; / &rarr;</span>
+              <span>Move left and right on platforms and steer in mid-air.</span>
+            </li>
+            <li>
+              <span class="key-badge">Hold Space</span> &rarr; <span class="key-badge">Release</span>
+              <span>Stand on a platform and hold Jump to charge power. Release to leap! Watch the charge meter beside your robot.</span>
+            </li>
+            <li>
+              <span class="icon-badge icon-cyan">+100</span>
+              <span>Collect cyan energy batteries and reach the glowing Exit Terminal (<span class="text-cyan">EXIT</span>).</span>
+            </li>
+            <li>
+              <span class="icon-badge icon-amber">!</span>
+              <span>Avoid amber hazards and bottom pits. You start each run with <strong>3 lives</strong>.</span>
+            </li>
+            <li>
+              <span class="key-badge">P / Esc</span>
+              <span>Pause at any time. Progress saves automatically in your browser.</span>
+            </li>
+          </ul>
+          <div class="panel-footer">
+            <button type="button" class="btn btn-primary" id="btn-howto-back">Back</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. Pause Overlay -->
+      <section class="overlay-screen hidden" id="screen-pause" aria-label="Game Paused">
+        <div class="panel">
+          <h2>Paused</h2>
+          <p class="subtitle" id="pause-reason">Simulation halted.</p>
+          <div class="menu-buttons">
+            <button type="button" class="btn btn-primary" id="btn-resume">Resume</button>
+            <button type="button" class="btn btn-secondary" id="btn-pause-restart">Restart Level</button>
+            <button type="button" class="btn btn-secondary" id="btn-pause-menu">Main Menu</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. Level Complete Overlay -->
+      <section class="overlay-screen hidden" id="screen-level-clear" aria-label="Chamber Cleared">
+        <div class="panel">
+          <h2 id="clear-title">Chamber Cleared!</h2>
+          <div class="stats-grid">
+            <div class="stat-box">
+              <span class="stat-label">Time</span>
+              <span class="stat-val" id="clear-time">00:00</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">Batteries</span>
+              <span class="stat-val" id="clear-batteries">0 / 0</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">Level Score</span>
+              <span class="stat-val" id="clear-score">0</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">Total Score</span>
+              <span class="stat-val" id="clear-total-score">0</span>
+            </div>
+          </div>
+          <div class="menu-buttons">
+            <button type="button" class="btn btn-primary" id="btn-next-level">Next Chamber</button>
+            <button type="button" class="btn btn-secondary" id="btn-clear-replay">Replay</button>
+            <button type="button" class="btn btn-secondary" id="btn-clear-menu">Main Menu</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 7. Campaign Complete Overlay -->
+      <section class="overlay-screen hidden" id="screen-campaign-clear" aria-label="Campaign Complete">
+        <div class="panel">
+          <span class="unit-tag">TEST SEQUENCE COMPLETE</span>
+          <h2>Campaign Cleared!</h2>
+          <p class="subtitle">Unit G0045 passed all three test chambers. Endless Mode is now unlocked!</p>
+          <div class="stats-grid">
+            <div class="stat-box">
+              <span class="stat-label">Total Campaign Score</span>
+              <span class="stat-val" id="campaign-total-score">0</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">Endless Mode</span>
+              <span class="stat-val text-cyan">UNLOCKED</span>
+            </div>
+          </div>
+          <div class="menu-buttons">
+            <button type="button" class="btn btn-primary" id="btn-start-endless">Start Endless Mode</button>
+            <button type="button" class="btn btn-secondary" id="btn-campaign-levels">Level Select</button>
+            <button type="button" class="btn btn-secondary" id="btn-campaign-menu">Main Menu</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 8. Game Over ("Try Again") Overlay -->
+      <section class="overlay-screen hidden" id="screen-gameover" aria-label="Out of Lives">
+        <div class="panel">
+          <h2 class="text-amber" id="gameover-title">Power Depleted</h2>
+          <p class="subtitle" id="gameover-subtitle">You ran out of lives in this chamber.</p>
+          <div class="stats-grid hidden" id="endless-gameover-stats">
+            <div class="stat-box">
+              <span class="stat-label">Rooms Cleared</span>
+              <span class="stat-val" id="endless-final-rooms">0</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">Run Score</span>
+              <span class="stat-val" id="endless-final-score">0</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">Best Rooms</span>
+              <span class="stat-val text-cyan" id="endless-best-rooms">0</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">Best Score</span>
+              <span class="stat-val text-cyan" id="endless-best-score">0</span>
+            </div>
+          </div>
+          <div class="menu-buttons">
+            <button type="button" class="btn btn-primary" id="btn-try-again">Try Again</button>
+            <button type="button" class="btn btn-secondary" id="btn-gameover-menu">Main Menu</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Touch Controls for mobile / tablet / manual toggle -->
+    <section class="touch-controls" id="touch-controls" aria-label="Touch controls">
+      <div class="touch-dir-group">
+        <button type="button" class="touch-btn touch-dir" id="touch-left" aria-label="Move Left">
+          <span aria-hidden="true">&#9664;</span>
+          <span class="touch-btn-label">LEFT</span>
+        </button>
+        <button type="button" class="touch-btn touch-dir" id="touch-right" aria-label="Move Right">
+          <span aria-hidden="true">&#9654;</span>
+          <span class="touch-btn-label">RIGHT</span>
+        </button>
+      </div>
+      <div class="touch-jump-group">
+        <button type="button" class="touch-btn touch-jump" id="touch-jump" aria-label="Hold to Charge, Release to Jump">
+          <span class="touch-jump-title">JUMP</span>
+          <span class="touch-btn-label">HOLD TO CHARGE</span>
+        </button>
+      </div>
+    </section>
+  </div>
+
+  <script src="js/levels.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
