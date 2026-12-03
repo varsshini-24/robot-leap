@@ -1127,8 +1127,9 @@
   }
 
   /**
-   * Draws the original pixel-style repair robot on any 2D context.
-   * Used both in gameplay and on the loading screen.
+   * Draws Unit G0045 on a 14x18 pixel-art grid (2px per pixel = 28x36 hitbox).
+   * Supports three distinct poses: standing, charging with compressed springs,
+   * and airborne with extended spring legs, mirrored to match facing direction.
    */
   function drawRobotSprite(targetCtx, x, y, w, h, options) {
     const {
@@ -1144,76 +1145,125 @@
     targetCtx.save();
     targetCtx.globalAlpha = blinkAlpha;
 
-    // Visible crouching charging pose + landing squash
-    const crouchPx = isCharging ? Math.round(charge * 8) : 0;
-    const squashPx = Math.round(squash * 8);
-    const drawY = y + crouchPx + squashPx;
-    const bodyH = Math.max(22, h - crouchPx - squashPx);
+    const px = w / 14; // 2px per art pixel at 28x36
+    const footY = y + h;
 
-    // Charging aura around jump module
+    // Determine pose offsets while keeping boots aligned with the hitbox bottom
+    const crouchPx = isCharging
+      ? Math.round(2 + charge * 4)
+      : Math.round(squash * 5);
+    const airLiftPx = !grounded && !isCharging ? 2 : 0;
+    const upperY = Math.round(y + crouchPx - airLiftPx);
+
+    // Helper to draw rectangles on the 14-unit horizontal grid, mirrored by facing
+    const rx = (gx, gw) => (facing >= 0 ? x + gx * px : x + (14 - gx - gw) * px);
+    const fillGrid = (gx, gyOffsetPx, gw, ghPx, color) => {
+      targetCtx.fillStyle = color;
+      targetCtx.fillRect(Math.round(rx(gx, gw)), Math.round(upperY + gyOffsetPx), Math.round(gw * px), Math.round(ghPx));
+    };
+
+    // Charging aura around compressed spring module
     if (isCharging && charge > 0.02) {
-      const glowRadius = 20 + charge * 16;
-      const grad = targetCtx.createRadialGradient(
-        x + w / 2,
-        drawY + bodyH * 0.65,
-        4,
-        x + w / 2,
-        drawY + bodyH * 0.65,
-        glowRadius
-      );
-      grad.addColorStop(0, charge > 0.8 ? "rgba(255, 210, 76, 0.55)" : "rgba(56, 232, 255, 0.55)");
+      const glowRadius = 18 + charge * 16;
+      const centerX = x + w / 2;
+      const centerY = footY - 8;
+      const grad = targetCtx.createRadialGradient(centerX, centerY, 4, centerX, centerY, glowRadius);
+      grad.addColorStop(0, charge > 0.8 ? "rgba(255, 210, 76, 0.55)" : "rgba(56, 232, 255, 0.52)");
       grad.addColorStop(1, "rgba(56, 232, 255, 0)");
       targetCtx.fillStyle = grad;
       targetCtx.beginPath();
-      targetCtx.arc(x + w / 2, drawY + bodyH * 0.65, glowRadius, 0, Math.PI * 2);
+      targetCtx.arc(centerX, centerY, glowRadius, 0, Math.PI * 2);
       targetCtx.fill();
     }
 
-    // Antenna
-    targetCtx.fillStyle = "#a6b7d4";
-    targetCtx.fillRect(x + w / 2 - 1, drawY - 6, 3, 6);
-    targetCtx.fillStyle = isCharging ? "#ffd24c" : "#38e8ff";
-    targetCtx.fillRect(x + w / 2 - 2, drawY - 9, 5, 4);
+    // --- 1. Rounded Metal Helmet (14px tall) ---
+    // Stepped rounded dome
+    fillGrid(4, 0, 6, 2, "#f6f3ea");   // Bright crown highlight
+    fillGrid(2, 2, 10, 2, "#dce4f2");  // Upper dome
+    fillGrid(3, 2, 6, 2, "#f6f3ea");   // Dome specular
+    fillGrid(1, 4, 12, 8, "#dce4f2");  // Main helmet shell
+    fillGrid(1, 4, 2, 8, "#8fa5cc");   // Back metallic shading
+    fillGrid(0, 6, 1, 4, "#6f85ad");   // Back ear bolt
+    fillGrid(13, 6, 1, 3, "#9ab0d6");  // Front ear rim
+    fillGrid(2, 12, 10, 2, "#7f93b8"); // Chin rim
 
-    // Head
-    targetCtx.fillStyle = "#f6f3ea";
-    targetCtx.fillRect(x + 3, drawY, w - 6, 13);
-    targetCtx.fillStyle = "#162645";
-    targetCtx.fillRect(x + 5, drawY + 3, w - 10, 7);
+    // --- 2. Dark Visor with Two Cyan Eyes ---
+    fillGrid(4.5, 4.5, 8, 6.5, "#0d172b"); // Recessed dark visor
+    fillGrid(5, 4.5, 7, 1.5, "#1a2d4f");   // Top visor bevel
+    // Two glowing cyan eyes facing movement direction
+    const eyeColor = "#38e8ff";
+    const eyeGlint = "#c8fbff";
+    fillGrid(5.5, 6.5, 2, 3, eyeColor);
+    fillGrid(6, 6.5, 1, 1, eyeGlint);
+    fillGrid(9.5, 6.5, 2, 3, eyeColor);
+    fillGrid(10, 6.5, 1, 1, eyeGlint);
 
-    // Visor eyes shifted toward facing direction
-    const eyeShift = facing > 0 ? 2 : -2;
-    targetCtx.fillStyle = "#38e8ff";
-    targetCtx.fillRect(x + 8 + eyeShift, drawY + 5, 3, 3);
-    targetCtx.fillRect(x + w - 11 + eyeShift, drawY + 5, 3, 3);
+    // --- 3. Torso & Small Amber Battery Light ---
+    const torsoY = 14;
+    fillGrid(2, torsoY, 10, 9, "#2d4570");     // Navy-steel torso
+    fillGrid(2, torsoY, 10, 2, "#8fa5cc");     // Shoulder plate highlight
+    fillGrid(2, torsoY + 7, 10, 2, "#1c2d4d"); // Lower chassis rim
+    fillGrid(1, torsoY + 1, 1.5, 6, "#7f93b8"); // Back arm bumper
+    fillGrid(11.5, torsoY + 1, 1.5, 6, "#dce4f2"); // Front arm bumper
 
-    // Torso & cyan jump module core
-    const torsoY = drawY + 14;
-    const torsoH = Math.max(10, bodyH - 22);
-    targetCtx.fillStyle = "#2d4570";
-    targetCtx.fillRect(x + 2, torsoY, w - 4, torsoH);
-    targetCtx.strokeStyle = "#8ea6cf";
-    targetCtx.lineWidth = 1.5;
-    targetCtx.strokeRect(x + 2, torsoY, w - 4, torsoH);
+    // Small amber chest battery light (brightens slightly while charging)
+    fillGrid(6.5, torsoY + 2.5, 3.5, 4.5, "#101b33"); // Dark bezel
+    fillGrid(7, torsoY + 3, 2.5, 3.5, isCharging ? "#ffc64a" : "#ffb020");
+    fillGrid(7.5, torsoY + 3.5, 1, 1.5, "#fff0b3");
 
-    // Jump module core lights up as charge builds
-    targetCtx.fillStyle = isCharging && charge > 0.8 ? "#ffd24c" : "#38e8ff";
-    targetCtx.fillRect(x + 8, torsoY + 3, w - 16, Math.max(4, torsoH - 6));
+    // --- 4. Chunky Spring Legs (Standing / Charging / Airborne) ---
+    const hipY = upperY + 23;
+    const bootH = 4;
+    const stride = grounded && !isCharging ? Math.round(Math.sin(walkCycle) * 1.5) : 0;
 
-    // Legs (compressed when charging, stepping when walking)
-    const legY = torsoY + torsoH;
-    const legH = Math.max(4, drawY + bodyH - legY);
-    const stepOffset = grounded && !isCharging ? Math.sin(walkCycle) * 3 : 0;
+    // Draw a single chunky spring leg + boot between hipY and bootTopY
+    const drawSpringLeg = (legGx, bootTopY, coilCount) => {
+      const springTop = hipY;
+      const springH = Math.max(3, bootTopY - springTop);
+      const springCoreColor = isCharging && charge > 0.8 ? "#ffd24c" : "#38e8ff";
 
-    targetCtx.fillStyle = "#a6b7d4";
-    targetCtx.fillRect(x + 5, legY, 6, Math.max(3, legH + stepOffset));
-    targetCtx.fillRect(x + w - 11, legY, 6, Math.max(3, legH - stepOffset));
+      // Dark backing strut inside the spring
+      targetCtx.fillStyle = "#14223d";
+      targetCtx.fillRect(Math.round(rx(legGx + 0.5, 2)), springTop, Math.round(2 * px), springH);
 
-    // Small thruster flare when airborne
+      // Stepped metallic & cyan energy coils
+      for (let i = 0; i < coilCount; i++) {
+        const cy = Math.round(springTop + (i * springH) / coilCount);
+        const ch = Math.max(1, Math.round(springH / coilCount) - 1);
+        const offset = i % 2 === 0 ? -0.3 : 0.3;
+        targetCtx.fillStyle = i % 2 === 0 ? "#dce4f2" : springCoreColor;
+        targetCtx.fillRect(Math.round(rx(legGx + offset, 3)), cy, Math.round(3 * px), Math.min(2, ch));
+      }
+
+      // Chunky boot with forward-facing toe
+      targetCtx.fillStyle = "#8fa5cc";
+      targetCtx.fillRect(Math.round(rx(legGx - 0.5, 4)), bootTopY, Math.round(4 * px), bootH);
+      targetCtx.fillStyle = "#dce4f2";
+      targetCtx.fillRect(Math.round(rx(legGx + 2, 1.5)), bootTopY, Math.round(1.5 * px), 2);
+      targetCtx.fillStyle = "#485d85";
+      targetCtx.fillRect(Math.round(rx(legGx - 0.5, 4)), bootTopY + bootH - 1, Math.round(4 * px), 1);
+    };
+
     if (!grounded && !isCharging) {
-      targetCtx.fillStyle = "rgba(56, 232, 255, 0.7)";
-      targetCtx.fillRect(x + 6, drawY + bodyH, 4, 4);
-      targetCtx.fillRect(x + w - 10, drawY + bodyH, 4, 4);
+      // Airborne pose: extended spring legs + subtle cyan thruster flare
+      const airBootTop = footY - bootH;
+      drawSpringLeg(3, airBootTop - 1, 4);
+      drawSpringLeg(8.5, airBootTop, 4);
+
+      targetCtx.fillStyle = "rgba(56, 232, 255, 0.78)";
+      targetCtx.fillRect(Math.round(rx(3, 2.5)), footY - 1, Math.round(2.5 * px), 3);
+      targetCtx.fillRect(Math.round(rx(8.5, 2.5)), footY, Math.round(2.5 * px), 3);
+    } else if (isCharging) {
+      // Charging pose: wider braced boots & tightly compressed glowing springs
+      const chargeBootTop = footY - bootH;
+      drawSpringLeg(2.5, chargeBootTop, 3);
+      drawSpringLeg(8.5, chargeBootTop, 3);
+    } else {
+      // Standing / walking pose: grounded boots with crisp 3-coil springs
+      const backBootTop = footY - bootH - Math.max(0, stride);
+      const frontBootTop = footY - bootH - Math.max(0, -stride);
+      drawSpringLeg(3, backBootTop, 3);
+      drawSpringLeg(8.5, frontBootTop, 3);
     }
 
     targetCtx.restore();
