@@ -62,10 +62,12 @@
   // ------------------------------------------------------------------------
   function loadSaveData() {
     const defaults = {
+      saveVersion: 2,
       unlockedLevel: 1,
       campaignCompleted: false,
+      endlessUnlocked: false,
       bestCampaignScore: 0,
-      levelBestScores: { 1: 0, 2: 0, 3: 0 },
+      levelBestScores: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 },
       endlessBestRooms: 0,
       endlessBestScore: 0,
       seenTutorial: false
@@ -74,11 +76,35 @@
       const raw = localStorage.getItem(SAVE_KEY);
       if (!raw) return defaults;
       const parsed = JSON.parse(raw);
-      return {
+      const levelBestScores = {
+        ...defaults.levelBestScores,
+        ...(parsed.levelBestScores || {})
+      };
+      // Preserve existing preferences (e.g., sound settings) and scores
+      const migrated = {
         ...defaults,
         ...parsed,
-        levelBestScores: { ...defaults.levelBestScores, ...(parsed.levelBestScores || {}) }
+        levelBestScores,
+        saveVersion: 2
       };
+
+      // Upgrade saves from the previous 3-level campaign without losing Endless access
+      const clearedLevel3 =
+        Boolean(parsed.campaignCompleted) || Number(levelBestScores[3]) > 0;
+      if ((!parsed.saveVersion || parsed.saveVersion < 2) && parsed.campaignCompleted) {
+        migrated.endlessUnlocked = true;
+        migrated.campaignCompleted = false;
+      } else {
+        migrated.endlessUnlocked = Boolean(parsed.endlessUnlocked || parsed.campaignCompleted);
+      }
+      if (clearedLevel3) {
+        migrated.unlockedLevel = Math.max(Number(migrated.unlockedLevel) || 1, 4);
+      }
+      migrated.unlockedLevel = Math.max(
+        1,
+        Math.min(LEVELS.CAMPAIGN_LEVELS.length, Number(migrated.unlockedLevel) || 1)
+      );
+      return migrated;
     } catch (_err) {
       return defaults;
     }
@@ -107,7 +133,7 @@
     lives: STARTING_LIVES,
     score: 0,
     levelScore: 0,
-    campaignRunScores: [0, 0, 0],
+    campaignRunScores: LEVELS.CAMPAIGN_LEVELS.map(() => 0),
     elapsedTime: 0,
     collectedBatteries: new Set(),
     activeSpawn: { x: 64, y: 420 },
@@ -116,6 +142,9 @@
     floatingTexts: [],
     respawnFlash: 0,
     roomBannerTimer: 0,
+    exitAnimActive: false,
+    exitAnimTimer: 0,
+    exitAnimDuration: 0.55,
     globalTime: 0
   };
 
@@ -149,9 +178,21 @@
       screens[key].classList.toggle("hidden", key !== screenKey);
     });
     stageWrapper.classList.toggle("has-overlay", Boolean(screenKey));
-    const inGame = game.state === "PLAYING" || game.state === "PAUSED";
+    const inGame = game.state === "PLAYING" || game.state === "PAUSED" || game.state === "EXITING";
     btnPause.classList.toggle("hidden", !inGame);
     btnRestartHud.classList.toggle("hidden", !inGame);
+  }
+
+  function isCampaignLevel(levelId) {
+    return game.mode === "campaign" && game.level && game.level.id === levelId;
+  }
+
+  function isTrainingBay() {
+    return isCampaignLevel(1);
+  }
+
+  function isLaunchBay() {
+    return isCampaignLevel(5);
   }
 
   function formatTime(seconds) {
@@ -212,7 +253,7 @@
     });
 
     // Endless Mode card
-    const endlessUnlocked = saveData.campaignCompleted;
+    const endlessUnlocked = Boolean(saveData.endlessUnlocked || saveData.campaignCompleted);
     const endlessCard = document.createElement("button");
     endlessCard.type = "button";
     endlessCard.className = "level-card";
@@ -224,7 +265,7 @@
         ${
           endlessUnlocked
             ? `Unlocked • Best: ${saveData.endlessBestRooms} Rooms (${saveData.endlessBestScore} pts)`
-            : "Complete Level 3 to Unlock"
+            : "Complete Level 5 to Unlock"
         }
       </span>
     `;
@@ -275,8 +316,8 @@
     blurActiveElement();
     game.mode = "campaign";
     game.campaignIndex = index;
-    if (index === 0) {
-      game.campaignRunScores = [0, 0, 0];
+    if (index === 0 || game.campaignRunScores.length !== LEVELS.CAMPAIGN_LEVELS.length) {
+      game.campaignRunScores = LEVELS.CAMPAIGN_LEVELS.map(() => 0);
     }
     game.level = LEVELS.getCampaignLevel(index);
     initLevelObjects(game.level);
@@ -291,6 +332,8 @@
     game.floatingTexts = [];
     game.respawnFlash = 0;
     game.roomBannerTimer = 1.6;
+    game.exitAnimActive = false;
+    game.exitAnimTimer = 0;
     game.tutorialVisible = Boolean(game.level.showTutorialHint && !saveData.seenTutorial);
 
     placeRobotAt(game.activeSpawn);
@@ -329,6 +372,8 @@
     game.tutorialVisible = false;
     game.respawnFlash = 0.25;
     game.roomBannerTimer = 1.5;
+    game.exitAnimActive = false;
+    game.exitAnimTimer = 0;
 
     placeRobotAt(game.activeSpawn);
   }
@@ -439,7 +484,56 @@
     showOverlay("GAME_OVER");
   }
 
+  function completeCampaignLevel() {
+    // Campaign level completed
+    game.levelScore += LEVEL_CLEAR_POINTS;
+    game.score += LEVEL_CLEAR_POINTS;
+    game.campaignRunScores[game.campaignIndex] = game.levelScore;
+
+    const levelNum = game.campaignIndex + 1;
+    if (game.levelScore > (saveData.levelBestScores[levelNum] || 0)) {
+      saveData.levelBestScores[levelNum] = game.levelScore;
+    }
+    if (levelNum < LEVELS.CAMPAIGN_LEVELS.length) {
+      saveData.unlockedLevel = Math.max(saveData.unlockedLevel, levelNum + 1);
+    } else {
+      saveData.unlockedLevel = Math.max(saveData.unlockedLevel, levelNum);
+      saveData.campaignCompleted = true;
+      saveData.endlessUnlocked = true;
+    }
+
+    const totalCampaignScore = game.campaignRunScores.reduce((a, b) => a + b, 0);
+    if (totalCampaignScore > saveData.bestCampaignScore) {
+      saveData.bestCampaignScore = totalCampaignScore;
+    }
+    persistSaveData();
+
+    resetInputs();
+    updateHUD();
+
+    // Final chamber goes straight to Campaign Clear after the hatch opens
+    if (levelNum >= LEVELS.CAMPAIGN_LEVELS.length) {
+      game.state = "CAMPAIGN_CLEAR";
+      document.getElementById("campaign-total-score").textContent = String(game.score);
+      showOverlay("CAMPAIGN_CLEAR");
+      return;
+    }
+
+    game.state = "LEVEL_CLEAR";
+    document.getElementById("clear-title").textContent = `${game.level.name} Cleared!`;
+    document.getElementById("clear-time").textContent = formatTime(game.elapsedTime);
+    document.getElementById("clear-batteries").textContent = `${game.collectedBatteries.size} / ${game.level.batteries.length}`;
+    document.getElementById("clear-score").textContent = String(game.levelScore);
+    document.getElementById("clear-total-score").textContent = String(game.score);
+
+    const nextBtn = document.getElementById("btn-next-level");
+    nextBtn.textContent = "Next Chamber";
+    showOverlay("LEVEL_CLEAR");
+  }
+
   function handleExitReached() {
+    if (game.exitAnimActive) return;
+
     if (game.mode === "endless") {
       // Award room clear points, save records, and generate next room
       game.score += ENDLESS_ROOM_POINTS;
@@ -458,41 +552,23 @@
       return;
     }
 
-    // Campaign level completed
-    game.levelScore += LEVEL_CLEAR_POINTS;
-    game.score += LEVEL_CLEAR_POINTS;
-    game.campaignRunScores[game.campaignIndex] = game.levelScore;
-
-    const levelNum = game.campaignIndex + 1;
-    if (game.levelScore > (saveData.levelBestScores[levelNum] || 0)) {
-      saveData.levelBestScores[levelNum] = game.levelScore;
+    // Play exit door/hatch opening animation in Training Bay (L1) and Launch Bay (L5)
+    if (isTrainingBay() || isLaunchBay()) {
+      game.state = "EXITING";
+      game.exitAnimActive = true;
+      game.exitAnimTimer = 0;
+      game.exitAnimDuration = isLaunchBay() ? 0.65 : 0.55;
+      resetInputs();
+      robot.vx = 0;
+      robot.vy = 0;
+      robot.isCharging = false;
+      robot.charge = 0;
+      const ex = game.level.exit;
+      spawnParticles(ex.x + ex.w / 2, ex.y + ex.h / 2, isLaunchBay() ? "#ffd24c" : "#38e8ff", 12, 95);
+      return;
     }
-    if (levelNum < LEVELS.CAMPAIGN_LEVELS.length) {
-      saveData.unlockedLevel = Math.max(saveData.unlockedLevel, levelNum + 1);
-    } else {
-      saveData.unlockedLevel = Math.max(saveData.unlockedLevel, levelNum);
-      saveData.campaignCompleted = true;
-    }
 
-    const totalCampaignScore = game.campaignRunScores.reduce((a, b) => a + b, 0);
-    if (totalCampaignScore > saveData.bestCampaignScore) {
-      saveData.bestCampaignScore = totalCampaignScore;
-    }
-    persistSaveData();
-
-    game.state = "LEVEL_CLEAR";
-    resetInputs();
-    updateHUD();
-
-    document.getElementById("clear-title").textContent = `${game.level.name} Cleared!`;
-    document.getElementById("clear-time").textContent = formatTime(game.elapsedTime);
-    document.getElementById("clear-batteries").textContent = `${game.collectedBatteries.size} / ${game.level.batteries.length}`;
-    document.getElementById("clear-score").textContent = String(game.levelScore);
-    document.getElementById("clear-total-score").textContent = String(game.score);
-
-    const nextBtn = document.getElementById("btn-next-level");
-    nextBtn.textContent = levelNum < LEVELS.CAMPAIGN_LEVELS.length ? "Next Chamber" : "View Campaign Result";
-    showOverlay("LEVEL_CLEAR");
+    completeCampaignLevel();
   }
 
   // ------------------------------------------------------------------------
@@ -884,7 +960,20 @@
 
   function updateSimulation(dt) {
     game.globalTime += dt;
-    if (game.state !== "PLAYING" || !game.level) return;
+    if (!game.level) return;
+
+    // Animate Training Bay exit door opening once without advancing gameplay
+    if (game.state === "EXITING" && game.exitAnimActive) {
+      game.exitAnimTimer += dt;
+      updateEffects(dt);
+      if (game.exitAnimTimer >= game.exitAnimDuration) {
+        game.exitAnimActive = false;
+        completeCampaignLevel();
+      }
+      return;
+    }
+
+    if (game.state !== "PLAYING") return;
 
     game.elapsedTime += dt;
     updateMovingPlatforms(dt);
@@ -900,13 +989,307 @@
   // ------------------------------------------------------------------------
   // Canvas Drawing (Original Handmade Workshop & Pixel-Style Robot)
   // ------------------------------------------------------------------------
+  function drawTrainingBayWorkshopBackdrop() {
+    // Dim steel-panel back wall (kept low-contrast so foreground stays clear)
+    for (let px = 0; px < STAGE_W; px += 96) {
+      for (let py = 16; py < STAGE_H - 12; py += 96) {
+        ctx.fillStyle = "#0e182e";
+        ctx.fillRect(px + 2, py + 2, 92, 92);
+        ctx.strokeStyle = "#142240";
+        ctx.lineWidth = 1;
+        ctx.strokeRect(px + 2.5, py + 2.5, 91, 91);
+
+        // Subtle dim corner rivets
+        ctx.fillStyle = "#192b4d";
+        ctx.fillRect(px + 6, py + 6, 2, 2);
+        ctx.fillRect(px + 88, py + 6, 2, 2);
+        ctx.fillRect(px + 6, py + 88, 2, 2);
+        ctx.fillRect(px + 88, py + 88, 2, 2);
+      }
+    }
+
+    // Ceiling header beam
+    ctx.fillStyle = "#091020";
+    ctx.fillRect(0, 0, STAGE_W, 14);
+    ctx.fillStyle = "#162544";
+    ctx.fillRect(0, 14, STAGE_W, 2);
+
+    // Overhead pixel-stepped hanging cables (strictly near top ceiling)
+    const drawCeilingCable = (x1, x2, sagY, ledColor) => {
+      const steps = 16;
+      ctx.fillStyle = "#1a2b4d";
+      let prevX = x1;
+      let prevY = 16;
+      for (let i = 1; i <= steps; i++) {
+        const t = i / steps;
+        const cx = Math.round(x1 + (x2 - x1) * t);
+        const cy = Math.round(16 + Math.sin(t * Math.PI) * (sagY - 16));
+        const minX = Math.min(prevX, cx);
+        const segW = Math.abs(cx - prevX) + 3;
+        const minY = Math.min(prevY, cy);
+        const segH = Math.abs(cy - prevY) + 3;
+        ctx.fillRect(minX, minY, segW, 3);
+        if (Math.abs(cy - prevY) > 1) {
+          ctx.fillRect(cx - 1, minY, 3, segH);
+        }
+        prevX = cx;
+        prevY = cy;
+      }
+      // Ceiling junction brackets + tiny dim indicator LEDs
+      ctx.fillStyle = "#223761";
+      ctx.fillRect(x1 - 3, 12, 8, 6);
+      ctx.fillRect(x2 - 3, 12, 8, 6);
+      ctx.fillStyle = ledColor;
+      ctx.fillRect(x1, 14, 2, 2);
+      ctx.fillRect(x2, 14, 2, 2);
+    };
+
+    drawCeilingCable(46, 224, 52, "rgba(56, 232, 255, 0.38)");
+    drawCeilingCable(328, 536, 46, "rgba(255, 176, 32, 0.35)");
+    drawCeilingCable(692, 912, 54, "rgba(56, 232, 255, 0.38)");
+
+    // Workbench silhouette behind the starting maintenance dock (x: 100..198, y: 382..460)
+    // Drawn without bright edges so it never reads as a solid platform
+    ctx.fillStyle = "#101b33";
+    ctx.fillRect(112, 382, 80, 50); // Pegboard back panel
+    ctx.strokeStyle = "#172747";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(112.5, 382.5, 79, 49);
+
+    // Faint pegboard holes & tool silhouettes (wrench + screwdriver)
+    ctx.fillStyle = "#182847";
+    for (let hx = 118; hx <= 184; hx += 10) {
+      for (let hy = 388; hy <= 422; hy += 10) {
+        ctx.fillRect(hx, hy, 2, 2);
+      }
+    }
+    ctx.fillStyle = "#1b2e52";
+    ctx.fillRect(124, 392, 4, 24); // Wrench handle silhouette
+    ctx.fillRect(122, 390, 8, 5);  // Wrench head
+    ctx.fillRect(140, 395, 3, 20); // Screwdriver shaft
+    ctx.fillRect(139, 390, 5, 6);  // Screwdriver grip
+    ctx.fillRect(156, 404, 14, 12); // Spare battery casing silhouette
+
+    // Small dim amber task lamp silhouette on workbench
+    const lampGlow = ctx.createRadialGradient(178, 412, 2, 178, 412, 26);
+    lampGlow.addColorStop(0, "rgba(255, 176, 32, 0.16)");
+    lampGlow.addColorStop(1, "rgba(255, 176, 32, 0)");
+    ctx.fillStyle = lampGlow;
+    ctx.beginPath();
+    ctx.arc(178, 412, 26, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#1c2f54";
+    ctx.fillRect(181, 412, 3, 20);
+    ctx.fillRect(174, 406, 10, 6);
+    ctx.fillStyle = "rgba(255, 176, 32, 0.45)";
+    ctx.fillRect(175, 411, 6, 2);
+
+    // Workbench desk silhouette resting on the starting dock
+    ctx.fillStyle = "#142342";
+    ctx.fillRect(102, 432, 96, 6);
+    ctx.fillStyle = "#0e1930";
+    ctx.fillRect(108, 438, 6, 22);
+    ctx.fillRect(186, 438, 6, 22);
+  }
+
+  function drawCoreChamberBackdrop() {
+    // Dim reactor wall framing
+    ctx.fillStyle = "#091020";
+    ctx.fillRect(0, 0, STAGE_W, 14);
+    ctx.fillStyle = "#162544";
+    ctx.fillRect(0, 14, STAGE_W, 2);
+
+    // Determine active reactor hazard phase for subtle background warning beacons
+    const hazard = game.level.switchHazards[0];
+    const phase = hazard ? hazard.phase : "OFF";
+
+    // Dim central reactor core column (x: 416..544)
+    ctx.fillStyle = "#0e182e";
+    ctx.fillRect(420, 16, 120, STAGE_H - 24);
+    ctx.strokeStyle = "#162647";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(421, 16, 118, STAGE_H - 24);
+
+    // Core containment rings
+    const ringColor =
+      phase === "ON"
+        ? "rgba(255, 109, 31, 0.16)"
+        : phase === "WARN"
+        ? "rgba(255, 176, 32, 0.14)"
+        : "rgba(56, 232, 255, 0.08)";
+    for (let ry = 54; ry < STAGE_H - 40; ry += 64) {
+      ctx.fillStyle = "#14223f";
+      ctx.fillRect(430, ry, 100, 10);
+      ctx.fillStyle = ringColor;
+      ctx.fillRect(438, ry + 14, 84, 24);
+    }
+
+    // Cooling pipes along left/right walls and bottom manifold
+    const drawPipe = (x, y, w, h, vertical) => {
+      ctx.fillStyle = "#111e38";
+      ctx.fillRect(x, y, w, h);
+      ctx.fillStyle = "#1b2e52";
+      if (vertical) {
+        ctx.fillRect(x + 2, y, 4, h);
+        for (let py = y + 24; py < y + h - 12; py += 56) {
+          ctx.fillStyle = "#223966";
+          ctx.fillRect(x - 2, py, w + 4, 6);
+          ctx.fillStyle = "rgba(56, 232, 255, 0.14)";
+          ctx.fillRect(x + w / 2 - 1, py + 12, 2, 16);
+        }
+      } else {
+        ctx.fillRect(x, y + 2, w, 4);
+        for (let px = x + 36; px < x + w - 20; px += 72) {
+          ctx.fillStyle = "#223966";
+          ctx.fillRect(px, y - 2, 6, h + 4);
+          ctx.fillStyle = "rgba(56, 232, 255, 0.14)";
+          ctx.fillRect(px + 14, y + h / 2 - 1, 18, 2);
+        }
+      }
+    };
+
+    drawPipe(16, 16, 16, STAGE_H - 28, true);
+    drawPipe(STAGE_W - 32, 16, 16, STAGE_H - 28, true);
+    drawPipe(32, STAGE_H - 30, STAGE_W - 64, 14, false);
+    drawPipe(32, 74, 388, 12, false);
+    drawPipe(540, 74, 388, 12, false);
+
+    // Visible ceiling warning lights synced to the pulse emitter cycle
+    const blinkOn = Math.floor(game.globalTime * 10) % 2 === 0;
+    [230, 480, 730].forEach((bx) => {
+      ctx.fillStyle = "#1c2d4f";
+      ctx.fillRect(bx - 10, 14, 20, 10);
+      if (phase === "ON") {
+        ctx.fillStyle = "rgba(255, 109, 31, 0.28)";
+        ctx.fillRect(bx - 16, 18, 32, 18);
+        ctx.fillStyle = "#ff6d1f";
+      } else if (phase === "WARN") {
+        ctx.fillStyle = blinkOn ? "rgba(255, 176, 32, 0.26)" : "rgba(255, 176, 32, 0.08)";
+        ctx.fillRect(bx - 14, 18, 28, 16);
+        ctx.fillStyle = blinkOn ? "#ffb020" : "#704d14";
+      } else {
+        ctx.fillStyle = "#2b426d";
+      }
+      ctx.fillRect(bx - 6, 21, 12, 5);
+    });
+  }
+
+  function drawAssemblyLineBackdrop() {
+    // Overhead factory gantry rail
+    ctx.fillStyle = "#091020";
+    ctx.fillRect(0, 0, STAGE_W, 14);
+    ctx.fillStyle = "#172747";
+    ctx.fillRect(0, 14, STAGE_W, 4);
+
+    // Dim robotic assembly arms suspended from the gantry
+    const drawRoboticArm = (baseX, reachDir, phaseOffset) => {
+      const sway = Math.round(Math.sin(game.globalTime * 1.4 + phaseOffset) * 5);
+      // Gantry carriage
+      ctx.fillStyle = "#152544";
+      ctx.fillRect(baseX - 16, 14, 32, 14);
+      ctx.fillStyle = "#223966";
+      ctx.fillRect(baseX - 6, 28, 12, 24);
+      // Elbow joint
+      const elbowX = baseX + reachDir * (18 + sway);
+      const elbowY = 66;
+      ctx.fillStyle = "#162647";
+      ctx.fillRect(Math.min(baseX, elbowX) - 4, 48, Math.abs(elbowX - baseX) + 10, 12);
+      ctx.fillStyle = "#253e6e";
+      ctx.fillRect(elbowX - 5, elbowY - 5, 10, 10);
+      // Forearm & claw silhouette
+      ctx.fillStyle = "#14223e";
+      ctx.fillRect(elbowX - 3, elbowY + 5, 6, 22);
+      ctx.fillStyle = "#1d3158";
+      ctx.fillRect(elbowX - 9, elbowY + 26, 5, 8);
+      ctx.fillRect(elbowX + 4, elbowY + 26, 5, 8);
+      // Tiny dim amber status indicator on carriage
+      ctx.fillStyle = "rgba(255, 176, 32, 0.35)";
+      ctx.fillRect(baseX - 2, 19, 4, 3);
+    };
+
+    drawRoboticArm(175, 1, 0);
+    drawRoboticArm(475, -1, 1.8);
+    drawRoboticArm(775, -1, 3.2);
+
+    // Dim lower conveyor machinery silhouettes along bottom background
+    ctx.fillStyle = "#0f1a32";
+    ctx.fillRect(40, STAGE_H - 42, STAGE_W - 80, 18);
+    ctx.fillStyle = "#162647";
+    ctx.fillRect(40, STAGE_H - 42, STAGE_W - 80, 3);
+    for (let rx = 64; rx < STAGE_W - 64; rx += 48) {
+      ctx.fillStyle = "#192b4f";
+      ctx.fillRect(rx, STAGE_H - 36, 10, 10);
+      ctx.fillStyle = "#0b1324";
+      ctx.fillRect(rx + 3, STAGE_H - 33, 4, 4);
+    }
+    // Dim background crate silhouettes on lower track (no cyan borders)
+    [130, 390, 620, 810].forEach((cx) => {
+      ctx.fillStyle = "#13213c";
+      ctx.fillRect(cx, STAGE_H - 64, 28, 22);
+      ctx.fillStyle = "#1a2d50";
+      ctx.fillRect(cx + 4, STAGE_H - 60, 20, 2);
+    });
+  }
+
+  function drawLaunchBayBackdrop() {
+    // Hangar trusses & ceiling beacons
+    ctx.fillStyle = "#091020";
+    ctx.fillRect(0, 0, STAGE_W, 14);
+    ctx.fillStyle = "#18284a";
+    ctx.fillRect(0, 14, STAGE_W, 3);
+
+    for (let tx = 80; tx < STAGE_W; tx += 192) {
+      ctx.fillStyle = "#0e182e";
+      ctx.fillRect(tx, 17, 16, STAGE_H - 25);
+      ctx.fillStyle = "#152544";
+      for (let ty = 36; ty < STAGE_H - 40; ty += 48) {
+        ctx.fillRect(tx + 2, ty, 12, 4);
+      }
+    }
+
+    // Dim launch gantry & rocket fuselage silhouette in right-center background
+    ctx.fillStyle = "#101c36";
+    ctx.fillRect(720, 90, 44, STAGE_H - 98); // Gantry tower
+    ctx.fillStyle = "#162647";
+    for (let gy = 110; gy < STAGE_H - 40; gy += 40) {
+      ctx.fillRect(724, gy, 36, 6);
+      ctx.fillRect(764, gy + 10, 22, 4); // Swing arm silhouettes
+    }
+    // Rocket silhouette
+    ctx.fillStyle = "#13213e";
+    ctx.fillRect(796, 130, 48, 330);
+    ctx.fillRect(806, 98, 28, 32);
+    ctx.fillRect(814, 78, 12, 20);
+    ctx.fillStyle = "#182a4d";
+    ctx.fillRect(784, 410, 12, 50); // Left fin
+    ctx.fillRect(844, 410, 12, 50); // Right fin
+
+    // Dim hangar beacon lights along top header
+    [160, 360, 560, 860].forEach((bx, idx) => {
+      const pulse = Math.floor(game.globalTime * 3 + idx) % 2 === 0;
+      ctx.fillStyle = pulse ? "rgba(56, 232, 255, 0.35)" : "rgba(255, 176, 32, 0.3)";
+      ctx.fillRect(bx - 4, 17, 8, 4);
+    });
+  }
+
   function drawBackground() {
     // Dark navy workshop backdrop
     ctx.fillStyle = "#0b1324";
     ctx.fillRect(0, 0, STAGE_W, STAGE_H);
 
+    if (isTrainingBay()) {
+      drawTrainingBayWorkshopBackdrop();
+    } else if (isCampaignLevel(3)) {
+      drawCoreChamberBackdrop();
+    } else if (isCampaignLevel(4)) {
+      drawAssemblyLineBackdrop();
+    } else if (isLaunchBay()) {
+      drawLaunchBayBackdrop();
+    }
+
     // Subtle blueprint grid
-    ctx.strokeStyle = "rgba(56, 232, 255, 0.055)";
+    const hasCustomBackdrop = isTrainingBay() || isCampaignLevel(3) || isCampaignLevel(4) || isLaunchBay();
+    ctx.strokeStyle = hasCustomBackdrop ? "rgba(56, 232, 255, 0.035)" : "rgba(56, 232, 255, 0.055)";
     ctx.lineWidth = 1;
     ctx.beginPath();
     for (let x = 0; x <= STAGE_W; x += 48) {
@@ -919,10 +1302,12 @@
     }
     ctx.stroke();
 
-    // Subtle workshop wall panels
-    ctx.fillStyle = "rgba(255, 255, 255, 0.02)";
-    ctx.fillRect(24, 24, 180, 90);
-    ctx.fillRect(756, 24, 180, 90);
+    if (!hasCustomBackdrop) {
+      // Subtle workshop wall panels
+      ctx.fillStyle = "rgba(255, 255, 255, 0.02)";
+      ctx.fillRect(24, 24, 180, 90);
+      ctx.fillRect(756, 24, 180, 90);
+    }
 
     // Pit danger indicator strip along bottom edge
     ctx.fillStyle = "rgba(255, 176, 32, 0.14)";
@@ -932,16 +1317,77 @@
   function drawPlatforms() {
     if (!game.level) return;
 
-    // Chamber guide labels (e.g. SAFE ZONE, LOW, MED, HIGH)
-    ctx.font = "700 11px 'Segoe UI', sans-serif";
-    ctx.textAlign = "center";
-    game.level.labels.forEach((lbl) => {
-      ctx.fillStyle = "rgba(166, 183, 212, 0.72)";
-      ctx.fillText(lbl.text, lbl.x, lbl.y);
-    });
+    const trainingBay = isTrainingBay();
+
+    if (!trainingBay) {
+      // Chamber guide labels (e.g. OBSERVE, SAFE REST, LONG JUMP)
+      ctx.font = "700 11px 'Segoe UI', sans-serif";
+      ctx.textAlign = "center";
+      game.level.labels.forEach((lbl) => {
+        ctx.fillStyle = "rgba(166, 183, 212, 0.72)";
+        ctx.fillText(lbl.text, lbl.x, lbl.y);
+      });
+    }
 
     // Static platforms
-    game.level.platforms.forEach((plat) => {
+    game.level.platforms.forEach((plat, idx) => {
+      if (trainingBay) {
+        const isDock = idx === 0;
+
+        // Soft cyan upward maintenance dock light above the starting platform
+        if (isDock) {
+          const glow = ctx.createLinearGradient(0, plat.y - 38, 0, plat.y);
+          glow.addColorStop(0, "rgba(56, 232, 255, 0)");
+          glow.addColorStop(1, "rgba(56, 232, 255, 0.18)");
+          ctx.fillStyle = glow;
+          ctx.fillRect(plat.x + 12, plat.y - 38, plat.w - 24, 38);
+        }
+
+        // Darker metal sides and base for crisp contrast against top landing deck
+        ctx.fillStyle = isDock ? "#121f3a" : "#0f1b33";
+        ctx.fillRect(plat.x, plat.y, plat.w, plat.h);
+
+        // Dark underside shadow lip
+        ctx.fillStyle = "#081020";
+        ctx.fillRect(plat.x, plat.y + plat.h - 4, plat.w, 4);
+
+        // Steel vertical panel seams on platform sides
+        ctx.fillStyle = "#1b2e52";
+        for (let sx = plat.x + 28; sx < plat.x + plat.w - 14; sx += 32) {
+          ctx.fillRect(sx, plat.y + 6, 2, plat.h - 10);
+        }
+
+        // Bright, solid top landing edge
+        ctx.fillStyle = "#38e8ff";
+        ctx.fillRect(plat.x, plat.y, plat.w, 5);
+        ctx.fillStyle = "#a6f8ff";
+        ctx.fillRect(plat.x, plat.y, plat.w, 2);
+
+        // Metallic side border & rivets
+        ctx.strokeStyle = "#263f6e";
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(plat.x + 0.5, plat.y + 0.5, plat.w - 1, plat.h - 1);
+
+        ctx.fillStyle = "#7f93b8";
+        ctx.fillRect(plat.x + 5, plat.y + 9, 3, 3);
+        ctx.fillRect(plat.x + plat.w - 8, plat.y + 9, 3, 3);
+
+        if (isDock) {
+          // Maintenance dock beacon posts & subtle amber corner stripes
+          ctx.fillStyle = "#263f6e";
+          ctx.fillRect(plat.x + 4, plat.y - 6, 4, 6);
+          ctx.fillRect(plat.x + plat.w - 8, plat.y - 6, 4, 6);
+          ctx.fillStyle = "#38e8ff";
+          ctx.fillRect(plat.x + 5, plat.y - 5, 2, 2);
+          ctx.fillRect(plat.x + plat.w - 7, plat.y - 5, 2, 2);
+
+          ctx.fillStyle = "#b87c1a";
+          ctx.fillRect(plat.x + 4, plat.y + plat.h - 6, 10, 3);
+          ctx.fillRect(plat.x + plat.w - 14, plat.y + plat.h - 6, 10, 3);
+        }
+        return;
+      }
+
       ctx.fillStyle = "#1a2c4f";
       ctx.fillRect(plat.x, plat.y, plat.w, plat.h);
 
@@ -967,7 +1413,34 @@
         ctx.textAlign = "center";
         ctx.fillText("CHECKPOINT", cx, plat.y - 10);
       }
+
+      // Launch Bay low overhead beam underside caution trim
+      if (isLaunchBay() && idx === 1) {
+        ctx.fillStyle = "#ffb020";
+        for (let bx = plat.x + 6; bx < plat.x + plat.w - 10; bx += 18) {
+          ctx.fillRect(bx, plat.y + plat.h - 4, 10, 4);
+        }
+      }
     });
+
+    if (trainingBay) {
+      // Stencil Training Bay labels neatly on platform metal faces so batteries never overlap them
+      const bayTags = [
+        { platIndex: 0, text: "MAINTENANCE DOCK" },
+        { platIndex: 1, text: "LOW" },
+        { platIndex: 2, text: "MED" },
+        { platIndex: 5, text: "BONUS" },
+        { platIndex: 6, text: "HIGH" }
+      ];
+      ctx.font = "700 10px 'Segoe UI', sans-serif";
+      ctx.textAlign = "center";
+      bayTags.forEach((tag) => {
+        const plat = game.level.platforms[tag.platIndex];
+        if (!plat) return;
+        ctx.fillStyle = "#c8d9f5";
+        ctx.fillText(tag.text, plat.x + plat.w / 2, plat.y + plat.h - 7);
+      });
+    }
 
     // Moving shuttle platforms + visible rail path
     game.level.movingPlatforms.forEach((mp) => {
@@ -1031,25 +1504,39 @@
       ctx.fillRect(sh.x, sh.y + sh.h - 6, sh.w, 6);
 
       if (sh.phase === "OFF") {
-        ctx.strokeStyle = "rgba(166, 183, 212, 0.35)";
+        ctx.strokeStyle = "rgba(156, 192, 232, 0.5)";
         ctx.lineWidth = 1.5;
         ctx.strokeRect(sh.x + 2, sh.y + sh.h - 10, sh.w - 4, 4);
-        ctx.fillStyle = "rgba(166, 183, 212, 0.7)";
-        ctx.font = "700 10px 'Segoe UI', sans-serif";
+        ctx.fillStyle = "rgba(14, 23, 44, 0.86)";
+        ctx.fillRect(sh.x + sh.w / 2 - 28, sh.y - 17, 56, 14);
+        ctx.strokeStyle = "rgba(156, 192, 232, 0.55)";
+        ctx.lineWidth = 1;
+        ctx.strokeRect(sh.x + sh.w / 2 - 28, sh.y - 17, 56, 14);
+        ctx.fillStyle = "#b8d0eb";
+        ctx.font = "700 9px 'Segoe UI', sans-serif";
         ctx.textAlign = "center";
-        ctx.fillText("SAFE", sh.x + sh.w / 2, sh.y - 4);
+        ctx.fillText("OFF / SAFE", sh.x + sh.w / 2, sh.y - 7);
       } else if (sh.phase === "WARN") {
         const blink = Math.floor(game.globalTime * 12) % 2 === 0;
-        ctx.fillStyle = blink ? "rgba(255, 176, 32, 0.5)" : "rgba(255, 176, 32, 0.2)";
+        const warnRatio = Math.min(1, sh.timer / Math.max(0.1, sh.warnDuration));
+        ctx.fillStyle = blink ? "rgba(255, 176, 32, 0.52)" : "rgba(255, 176, 32, 0.22)";
         ctx.fillRect(sh.x, sh.y + 4, sh.w, sh.h - 10);
         ctx.strokeStyle = "#ffb020";
         ctx.lineWidth = 2;
         ctx.strokeRect(sh.x, sh.y + 4, sh.w, sh.h - 10);
+        // Warning charge-up progress bar
+        ctx.fillStyle = "#ffd166";
+        ctx.fillRect(sh.x + 2, sh.y + sh.h - 5, Math.round((sh.w - 4) * warnRatio), 3);
 
+        ctx.fillStyle = "rgba(14, 23, 44, 0.92)";
+        ctx.fillRect(sh.x + sh.w / 2 - 31, sh.y - 17, 62, 14);
+        ctx.strokeStyle = "#ffb020";
+        ctx.lineWidth = 1;
+        ctx.strokeRect(sh.x + sh.w / 2 - 31, sh.y - 17, 62, 14);
         ctx.fillStyle = "#ffb020";
-        ctx.font = "700 11px 'Segoe UI', sans-serif";
+        ctx.font = "700 10px 'Segoe UI', sans-serif";
         ctx.textAlign = "center";
-        ctx.fillText("! WARN", sh.x + sh.w / 2, sh.y - 4);
+        ctx.fillText("! WARNING", sh.x + sh.w / 2, sh.y - 7);
       } else if (sh.phase === "ON") {
         // Active amber energy spikes/arc
         ctx.fillStyle = "#ff6d1f";
@@ -1062,12 +1549,108 @@
           ctx.lineTo(sx + 10, sh.y + sh.h - 6);
           ctx.fill();
         }
-        ctx.fillStyle = "#ffb020";
-        ctx.font = "700 11px 'Segoe UI', sans-serif";
+        ctx.fillStyle = "rgba(38, 16, 8, 0.92)";
+        ctx.fillRect(sh.x + sh.w / 2 - 28, sh.y - 22, 56, 14);
+        ctx.strokeStyle = "#ff6d1f";
+        ctx.lineWidth = 1;
+        ctx.strokeRect(sh.x + sh.w / 2 - 28, sh.y - 22, 56, 14);
+        ctx.fillStyle = "#ffd166";
+        ctx.font = "700 10px 'Segoe UI', sans-serif";
         ctx.textAlign = "center";
-        ctx.fillText("! ACTIVE", sh.x + sh.w / 2, sh.y - 8);
+        ctx.fillText("! ACTIVE", sh.x + sh.w / 2, sh.y - 12);
       }
     });
+  }
+
+  /**
+   * Draws an animated sliding-panel door (Training Bay) or escape hatch (Launch Bay).
+   */
+  function drawAnimatedDoorExit(ex, pulse, signLabel, isEscapeHatch) {
+    const openRatio = game.exitAnimActive
+      ? Math.min(1, game.exitAnimTimer / game.exitAnimDuration)
+      : 0;
+
+    // Ambient door halo
+    ctx.fillStyle = isEscapeHatch
+      ? `rgba(255, 176, 32, ${0.14 + openRatio * 0.25})`
+      : `rgba(56, 232, 255, ${0.14 + openRatio * 0.22})`;
+    ctx.fillRect(ex.x - 8, ex.y - 6, ex.w + 16, ex.h + 6);
+
+    // Steel door frame & bolts
+    ctx.fillStyle = isEscapeHatch ? "#2c4575" : "#263d69";
+    ctx.fillRect(ex.x - 4, ex.y - 3, ex.w + 8, ex.h + 3);
+    if (isEscapeHatch) {
+      // Caution amber corner trims on escape hatch frame
+      ctx.fillStyle = "#ffb020";
+      ctx.fillRect(ex.x - 4, ex.y - 3, 6, 4);
+      ctx.fillRect(ex.x + ex.w - 2, ex.y - 3, 6, 4);
+    }
+    ctx.fillStyle = "#8fa5cc";
+    ctx.fillRect(ex.x - 2, ex.y, 2, 2);
+    ctx.fillRect(ex.x + ex.w, ex.y, 2, 2);
+
+    // Interior glowing bay revealed as panels slide open
+    const innerX = ex.x + 2;
+    const innerY = ex.y + 2;
+    const innerW = ex.w - 4;
+    const innerH = ex.h - 2;
+
+    ctx.fillStyle = "#091529";
+    ctx.fillRect(innerX, innerY, innerW, innerH);
+    ctx.fillStyle =
+      openRatio > 0
+        ? isEscapeHatch
+          ? "#fff0b3"
+          : "#8ef4ff"
+        : `rgba(56, 232, 255, ${0.28 * pulse})`;
+    ctx.fillRect(innerX + 2, innerY + 2, innerW - 4, innerH - 2);
+
+    // Sliding steel door panels clipped to doorway interior
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(innerX, innerY, innerW, innerH);
+    ctx.clip();
+
+    const halfW = innerW / 2;
+    const slidePx = Math.round(openRatio * (halfW - 1));
+    const leftX = innerX - slidePx;
+    const rightX = innerX + halfW + slidePx;
+
+    [leftX, rightX].forEach((panelX, sideIdx) => {
+      ctx.fillStyle = isEscapeHatch ? "#1d325c" : "#192d52";
+      ctx.fillRect(panelX, innerY, halfW, innerH);
+      ctx.fillStyle = "#2b4575";
+      ctx.fillRect(panelX + 2, innerY + 10, halfW - 4, 3);
+      ctx.fillRect(panelX + 2, innerY + 24, halfW - 4, 3);
+      ctx.fillRect(panelX + 2, innerY + 38, halfW - 4, 3);
+      const seamX = sideIdx === 0 ? panelX + halfW - 2 : panelX;
+      ctx.fillStyle = "#5c78ab";
+      ctx.fillRect(seamX, innerY, 2, innerH);
+      ctx.fillStyle = isEscapeHatch ? "#ffb020" : "#38e8ff";
+      ctx.fillRect(seamX, innerY + 18, 2, 12);
+    });
+
+    ctx.restore();
+
+    // Lit sign mounted above door/hatch
+    const signW = Math.max(ex.w + 8, isEscapeHatch ? 58 : 46);
+    const signH = 15;
+    const signX = Math.round(ex.x + ex.w / 2 - signW / 2);
+    const signY = ex.y - 21;
+    ctx.fillStyle = isEscapeHatch ? "rgba(255, 176, 32, 0.2)" : "rgba(56, 232, 255, 0.22)";
+    ctx.fillRect(signX - 2, signY - 2, signW + 4, signH + 4);
+    ctx.fillStyle = "#0a1326";
+    ctx.fillRect(signX, signY, signW, signH);
+    ctx.strokeStyle = isEscapeHatch ? "#ffb020" : "#38e8ff";
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(signX + 0.5, signY + 0.5, signW - 1, signH - 1);
+
+    ctx.fillStyle = "#f6f3ea";
+    ctx.font = "700 10px 'Segoe UI', sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(signLabel, ex.x + ex.w / 2, signY + 11);
+    ctx.fillStyle = openRatio > 0 ? "#5effc8" : "#ffb020";
+    ctx.fillRect(signX + 3, signY + 3, 3, 3);
   }
 
   function drawBatteriesAndExit() {
@@ -1105,6 +1688,16 @@
     // Exit Terminal
     const ex = game.level.exit;
     const pulse = 0.7 + 0.3 * Math.sin(game.globalTime * 5);
+
+    if (isTrainingBay()) {
+      drawAnimatedDoorExit(ex, pulse, "EXIT", false);
+      return;
+    }
+
+    if (isLaunchBay()) {
+      drawAnimatedDoorExit(ex, pulse, "HATCH", true);
+      return;
+    }
 
     ctx.fillStyle = `rgba(56, 232, 255, ${0.14 * pulse})`;
     ctx.fillRect(ex.x - 6, ex.y - 6, ex.w + 12, ex.h + 6);
@@ -1307,20 +1900,20 @@
   function drawTutorialAndBanners() {
     if (game.tutorialVisible) {
       const boxW = 390;
-      const boxH = 38;
+      const boxH = 42;
       const bx = 24;
-      const by = 290;
+      const by = 286;
 
-      ctx.fillStyle = "rgba(14, 23, 44, 0.92)";
+      ctx.fillStyle = "rgba(14, 23, 44, 0.94)";
       ctx.fillRect(bx, by, boxW, boxH);
       ctx.strokeStyle = "#38e8ff";
       ctx.lineWidth = 2;
       ctx.strokeRect(bx, by, boxW, boxH);
 
       ctx.fillStyle = "#f6f3ea";
-      ctx.font = "700 14px 'Segoe UI', sans-serif";
+      ctx.font = "700 15px 'Segoe UI', sans-serif";
       ctx.textAlign = "center";
-      ctx.fillText("Hold Space to charge. Release to jump.", bx + boxW / 2, by + 24);
+      ctx.fillText("Hold Space to charge. Release to jump.", bx + boxW / 2, by + 26);
     }
 
     if (game.roomBannerTimer > 0 && game.level) {

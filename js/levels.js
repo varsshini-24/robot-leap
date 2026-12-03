@@ -11,7 +11,7 @@
   const STAGE_HEIGHT = 540;
 
   /**
-   * Three handcrafted campaign chambers.
+   * Five handcrafted campaign chambers.
    * Each level fits within a single 960x540 screen.
    */
   const CAMPAIGN_LEVELS = [
@@ -129,7 +129,8 @@
     // ----------------------------------------------------------------------
     // LEVEL 3: Core Chamber
     // Combines varied heights, a switching hazard with warning cue,
-    // a halfway safe resting checkpoint, and a final long jump.
+    // a safe observation perch before the hazard, a halfway checkpoint,
+    // and a final long jump.
     // ----------------------------------------------------------------------
     {
       id: 3,
@@ -139,7 +140,8 @@
       spawn: { x: 54, y: 434 },
       showTutorialHint: false,
       labels: [
-        { x: 768, y: 281, text: "SAFE REST" },
+        { x: 395, y: 344, text: "OBSERVE" },
+        { x: 768, y: 270, text: "SAFE REST" },
         { x: 240, y: 166, text: "LONG JUMP" }
       ],
       platforms: [
@@ -147,7 +149,7 @@
         { x: 24, y: 470, w: 120, h: 26 },
         // Low-mid step
         { x: 195, y: 400, w: 95, h: 24 },
-        // High perch
+        // Safe observation perch before the switching hazard
         { x: 345, y: 305, w: 100, h: 24 },
         // Platform holding the switching plasma emitter
         { x: 500, y: 365, w: 135, h: 24 },
@@ -179,6 +181,135 @@
         { id: "l3_b3", x: 365, y: 145 }
       ],
       exit: { x: 68, y: 113, w: 38, h: 52 }
+    },
+
+    // ----------------------------------------------------------------------
+    // LEVEL 4: Assembly Line
+    // Practice boarding a moving shuttle safely, then combine shuttle timing
+    // with a patrolling drone, with a halfway checkpoint and optional side battery.
+    // ----------------------------------------------------------------------
+    {
+      id: 4,
+      name: "4. Assembly Line",
+      subtitle: "Shuttles & Factory Drone",
+      description: "Practice shuttle boarding, then time crossings past a drone.",
+      spawn: { x: 54, y: 429 },
+      showTutorialHint: false,
+      labels: [
+        { x: 250, y: 401, text: "BOARD HERE" },
+        { x: 880, y: 246, text: "BONUS" }
+      ],
+      platforms: [
+        // Start platform
+        { x: 24, y: 465, w: 120, h: 26 },
+        // Safe practice ledge for boarding the first shuttle
+        { x: 190, y: 415, w: 120, h: 24 },
+        // Halfway checkpoint platform (clear sky overhead)
+        { x: 660, y: 345, w: 140, h: 26, isCheckpoint: true },
+        // Optional side platform holding bonus battery
+        { x: 830, y: 260, w: 100, h: 22 },
+        // Upper factory bridge patrolled by spark drone
+        { x: 185, y: 205, w: 265, h: 24 },
+        // Exit platform (upper left)
+        { x: 30, y: 140, w: 110, h: 28 }
+      ],
+      movingPlatforms: [
+        // Practice shuttle (no drone nearby)
+        {
+          x: 360,
+          y: 380,
+          w: 100,
+          h: 20,
+          xMin: 360,
+          xMax: 485,
+          speed: 88,
+          pauseTime: 0.4
+        },
+        // Upper shuttle feeding into the patrolled factory bridge (stays clear of checkpoint)
+        {
+          x: 550,
+          y: 250,
+          w: 95,
+          h: 20,
+          xMin: 485,
+          xMax: 550,
+          speed: 90,
+          pauseTime: 0.4
+        }
+      ],
+      patrolHazards: [
+        {
+          x: 245,
+          y: 179,
+          w: 30,
+          h: 26,
+          xMin: 225,
+          xMax: 385,
+          speed: 112
+        }
+      ],
+      switchHazards: [],
+      batteries: [
+        { id: "l4_b1", x: 730, y: 310 },
+        { id: "l4_b2", x: 880, y: 225 }, // Optional battery on side platform
+        { id: "l4_b3", x: 318, y: 145 }
+      ],
+      exit: { x: 56, y: 88, w: 38, h: 52 }
+    },
+
+    // ----------------------------------------------------------------------
+    // LEVEL 5: Launch Bay
+    // Hangar finale: short jump under a low beam, checkpoint, moving-platform
+    // crossing, and a final charged leap to the escape hatch.
+    // ----------------------------------------------------------------------
+    {
+      id: 5,
+      name: "5. Launch Bay",
+      subtitle: "Low Beam & Escape Hatch",
+      description: "Hop under the gantry beam, cross the shuttle, and reach the hatch.",
+      spawn: { x: 54, y: 419 },
+      showTutorialHint: false,
+      labels: [
+        { x: 197, y: 303, text: "LOW BEAM" },
+        { x: 180, y: 438, text: "SHORT HOP" },
+        { x: 205, y: 152, text: "FINAL LEAP" }
+      ],
+      platforms: [
+        // Start platform
+        { x: 24, y: 455, w: 120, h: 26 },
+        // Solid low overhead beam (encourages a controlled short jump underneath)
+        { x: 135, y: 315, w: 125, h: 32 },
+        // Landing platform after passing under the low beam
+        { x: 210, y: 455, w: 130, h: 26 },
+        // Step up toward checkpoint
+        { x: 415, y: 385, w: 110, h: 24 },
+        // Checkpoint before final crossing sequence
+        { x: 615, y: 315, w: 140, h: 26, isCheckpoint: true },
+        // Final launch deck before the charged leap
+        { x: 270, y: 195, w: 95, h: 24 },
+        // Escape hatch platform
+        { x: 30, y: 165, w: 105, h: 28 }
+      ],
+      movingPlatforms: [
+        {
+          x: 505,
+          y: 245,
+          w: 100,
+          h: 20,
+          xMin: 405,
+          xMax: 505,
+          speed: 96,
+          pauseTime: 0.38
+        }
+      ],
+      patrolHazards: [],
+      switchHazards: [],
+      batteries: [
+        { id: "l5_b1", x: 275, y: 420 },
+        { id: "l5_b2", x: 462, y: 185 },
+        { id: "l5_b3", x: 318, y: 160 }
+      ],
+      exit: { x: 52, y: 113, w: 42, h: 52 }
     }
   ];
 

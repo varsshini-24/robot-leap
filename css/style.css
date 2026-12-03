@@ -539,12 +539,21 @@ body {
   }
 
   .stage-wrapper.has-overlay {
-    min-height: 410px;
+    min-height: 500px;
     aspect-ratio: auto;
   }
 
   .overlay-screen {
-    padding: 10px;
+    padding: 8px;
+  }
+
+  .panel h2 {
+    margin: 0 0 8px;
+    font-size: 1.3rem;
+  }
+
+  .panel-footer {
+    margin-top: 10px;
   }
 
   .game-title {
@@ -552,7 +561,26 @@ body {
   }
 
   .level-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+  }
+
+  .level-card {
+    padding: 8px 9px;
+    gap: 2px;
+  }
+
+  .level-card-title {
+    font-size: 0.86rem;
+  }
+
+  .level-card-meta {
+    font-size: 0.72rem;
+    line-height: 1.2;
+  }
+
+  .level-card-status {
+    font-size: 0.7rem;
   }
 
   .touch-btn {
