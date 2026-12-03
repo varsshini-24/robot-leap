@@ -59,5 +59,5 @@ Then open `http://localhost:8080` in your browser.
 
 ## Credits
 
-- Created by **[Your Name]**
+- Created by **Varsshini N S**
 - Developed with AI assistance
