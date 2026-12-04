@@ -60,17 +60,25 @@
       </section>
 
       <!-- 2. Main Menu -->
-      <section class="overlay-screen hidden" id="screen-menu" aria-label="Main Menu">
-        <div class="panel">
+      <section class="overlay-screen menu-overlay hidden" id="screen-menu" aria-label="Main Menu">
+        <div class="panel menu-workshop-panel">
           <div class="menu-header">
-            <span class="unit-tag">UNIT G0045</span>
+            <div class="menu-status-row">
+              <span class="workshop-led" aria-hidden="true">BAY 01 // READY</span>
+            </div>
             <h1 class="game-title">ROBOT LEAP</h1>
             <p class="subtitle">Charge-Jump Platformer</p>
           </div>
           <nav class="menu-buttons" aria-label="Primary menu">
-            <button type="button" class="btn btn-primary" id="btn-play">Play</button>
-            <button type="button" class="btn btn-secondary" id="btn-level-select">Level Select</button>
-            <button type="button" class="btn btn-secondary" id="btn-how-to-play">How to Play</button>
+            <button type="button" class="btn btn-primary btn-menu-main" id="btn-play">
+              <span class="btn-main-label" id="btn-play-label">Start Game</span>
+              <span class="btn-main-meta hidden" id="btn-play-meta"></span>
+            </button>
+            <div class="menu-subgrid">
+              <button type="button" class="btn btn-secondary" id="btn-level-select">Level Select</button>
+              <button type="button" class="btn btn-secondary" id="btn-how-to-play">How to Play</button>
+            </div>
+            <button type="button" class="btn btn-sound" id="btn-sound" aria-pressed="true">Sound: ON</button>
           </nav>
           <p class="menu-hint">Controls: A / D or Arrows to Move &bull; Hold Space to Charge &amp; Release to Jump</p>
         </div>

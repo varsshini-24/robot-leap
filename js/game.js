@@ -70,7 +70,8 @@
       levelBestScores: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 },
       endlessBestRooms: 0,
       endlessBestScore: 0,
-      seenTutorial: false
+      seenTutorial: false,
+      soundMuted: false
     };
     try {
       const raw = localStorage.getItem(SAVE_KEY);
@@ -87,6 +88,7 @@
         levelBestScores,
         saveVersion: 2
       };
+      migrated.soundMuted = Boolean(parsed.soundMuted || parsed.soundEnabled === false);
 
       // Upgrade saves from the previous 3-level campaign without losing Endless access
       const clearedLevel3 =
@@ -119,6 +121,60 @@
   }
 
   let saveData = loadSaveData();
+  let audioCtx = null;
+
+  /**
+   * Plays subtle retro workshop sound cues when sound is enabled.
+   */
+  function playSfx(kind) {
+    if (saveData.soundMuted) return;
+    try {
+      const AudioCtor = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtor) return;
+      if (!audioCtx) audioCtx = new AudioCtor();
+      if (audioCtx.state === "suspended") {
+        audioCtx.resume();
+      }
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "square";
+
+      if (kind === "jump") {
+        osc.frequency.setValueAtTime(240, now);
+        osc.frequency.exponentialRampToValueAtTime(520, now + 0.09);
+        gain.gain.setValueAtTime(0.05, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+      } else if (kind === "pickup") {
+        osc.frequency.setValueAtTime(560, now);
+        osc.frequency.setValueAtTime(760, now + 0.05);
+        gain.gain.setValueAtTime(0.05, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+      } else if (kind === "hit") {
+        osc.frequency.setValueAtTime(190, now);
+        osc.frequency.exponentialRampToValueAtTime(90, now + 0.14);
+        gain.gain.setValueAtTime(0.06, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+      } else if (kind === "clear") {
+        osc.frequency.setValueAtTime(440, now);
+        osc.frequency.setValueAtTime(660, now + 0.07);
+        osc.frequency.setValueAtTime(880, now + 0.14);
+        gain.gain.setValueAtTime(0.05, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+      } else {
+        osc.frequency.setValueAtTime(420, now);
+        gain.gain.setValueAtTime(0.035, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+      }
+
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.26);
+    } catch (_err) {
+      // Ignore Web Audio errors in headless or locked environments
+    }
+  }
 
   // ------------------------------------------------------------------------
   // Game State
@@ -219,9 +275,40 @@
     hudLivesEl.style.color = game.lives <= 1 ? "#ffb020" : "#38e8ff";
   }
 
+  function updateMainMenuUI() {
+    const playBtn = document.getElementById("btn-play");
+    const playLabel = document.getElementById("btn-play-label");
+    const playMeta = document.getElementById("btn-play-meta");
+    const soundBtn = document.getElementById("btn-sound");
+
+    const latestIndex = Math.max(
+      0,
+      Math.min((Number(saveData.unlockedLevel) || 1) - 1, LEVELS.CAMPAIGN_LEVELS.length - 1)
+    );
+    const hasLaterChamber = latestIndex > 0;
+    const targetLevel = LEVELS.CAMPAIGN_LEVELS[latestIndex];
+
+    if (hasLaterChamber) {
+      playLabel.textContent = "Continue";
+      playMeta.textContent = targetLevel ? targetLevel.name : `Chamber ${latestIndex + 1}`;
+      playMeta.classList.remove("hidden");
+      playBtn.setAttribute("aria-label", `Continue (${playMeta.textContent})`);
+    } else {
+      playLabel.textContent = "Start Game";
+      playMeta.textContent = "";
+      playMeta.classList.add("hidden");
+      playBtn.setAttribute("aria-label", "Start Game");
+    }
+
+    const soundOn = !saveData.soundMuted;
+    soundBtn.textContent = soundOn ? "Sound: ON" : "Sound: OFF";
+    soundBtn.setAttribute("aria-pressed", String(soundOn));
+  }
+
   function goToMenu() {
     game.state = "MENU";
     resetInputs();
+    updateMainMenuUI();
     showOverlay("MENU");
     updateHUD();
   }
@@ -436,6 +523,7 @@
   function loseLife() {
     if (game.state !== "PLAYING") return;
     game.lives -= 1;
+    playSfx("hit");
     spawnParticles(robot.x + robot.w / 2, robot.y + robot.h / 2, "#ffb020", 14, 150);
     updateHUD();
 
@@ -510,6 +598,7 @@
 
     resetInputs();
     updateHUD();
+    playSfx("clear");
 
     // Final chamber goes straight to Campaign Clear after the hatch opens
     if (levelNum >= LEVELS.CAMPAIGN_LEVELS.length) {
@@ -598,6 +687,7 @@
       }
 
       spawnParticles(robot.x + robot.w / 2, robot.y + robot.h, "#38e8ff", 8 + Math.round(robot.charge * 8), 110);
+      playSfx("jump");
 
       // Hide Level 1 tutorial prompt after the first successful jump
       if (game.tutorialVisible) {
@@ -927,6 +1017,7 @@
         game.score += BATTERY_POINTS;
         spawnParticles(bat.x, bat.y, "#38e8ff", 12, 130);
         addFloatingText(bat.x, bat.y - 12, `+${BATTERY_POINTS}`, "#38e8ff");
+        playSfx("pickup");
         updateHUD();
       }
     }
@@ -1953,7 +2044,58 @@
     });
   }
 
+  const menuBackdropLevel = LEVELS.getCampaignLevel(0);
+
+  /**
+   * Renders the Training Bay workshop scene with the pixel robot idling
+   * on the Maintenance Dock behind menu overlays.
+   */
+  function renderMenuWorkshopScene() {
+    const savedLevel = game.level;
+    const savedMode = game.mode;
+    const savedExitActive = game.exitAnimActive;
+    const savedCollected = game.collectedBatteries;
+
+    game.level = menuBackdropLevel;
+    game.mode = "campaign";
+    game.exitAnimActive = false;
+    game.collectedBatteries = new Set();
+
+    drawBackground();
+    drawPlatforms();
+    drawBatteriesAndExit();
+
+    const dock = menuBackdropLevel.platforms[0];
+    const idleX = dock.x + 54;
+    const idleY = dock.y - robot.h;
+    const idleBob = (Math.sin(game.globalTime * 2.2) + 1) * 0.5;
+    drawRobotSprite(ctx, idleX, idleY, robot.w, robot.h, {
+      facing: 1,
+      charge: 0,
+      isCharging: false,
+      grounded: true,
+      walkCycle: 0,
+      squash: idleBob * 0.14,
+      blinkAlpha: 1
+    });
+
+    game.level = savedLevel;
+    game.mode = savedMode;
+    game.exitAnimActive = savedExitActive;
+    game.collectedBatteries = savedCollected;
+  }
+
   function renderGame() {
+    const inMenuBackdrop =
+      game.state === "MENU" ||
+      game.state === "LEVEL_SELECT" ||
+      game.state === "HOW_TO";
+
+    if (inMenuBackdrop) {
+      renderMenuWorkshopScene();
+      return;
+    }
+
     drawBackground();
     drawPlatforms();
     drawHazards();
@@ -2041,10 +2183,20 @@
   // Button Wiring
   // ------------------------------------------------------------------------
   document.getElementById("btn-play").addEventListener("click", () => {
-    const startIdx = saveData.campaignCompleted
-      ? 0
-      : Math.min(saveData.unlockedLevel - 1, LEVELS.CAMPAIGN_LEVELS.length - 1);
+    playSfx("click");
+    const startIdx = Math.max(
+      0,
+      Math.min((Number(saveData.unlockedLevel) || 1) - 1, LEVELS.CAMPAIGN_LEVELS.length - 1)
+    );
     startCampaignLevel(startIdx);
+  });
+
+  document.getElementById("btn-sound").addEventListener("click", () => {
+    saveData.soundMuted = !saveData.soundMuted;
+    saveData.soundEnabled = !saveData.soundMuted;
+    persistSaveData();
+    updateMainMenuUI();
+    playSfx("click");
   });
 
   document.getElementById("btn-level-select").addEventListener("click", () => {
@@ -2113,6 +2265,7 @@
   });
 
   // Boot the game
+  updateMainMenuUI();
   updateHUD();
   showOverlay("LOADING");
   runLoadingSequence();
