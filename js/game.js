@@ -290,6 +290,12 @@
     return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
   }
 
+  function formatLivesText(livesCount) {
+    const safeLives = Math.max(0, livesCount);
+    const hearts = "♥".repeat(safeLives) + "♡".repeat(Math.max(0, STARTING_LIVES - safeLives));
+    return `${hearts} ${safeLives}`;
+  }
+
   function updateHUD() {
     if (game.mode === "endless") {
       hudLevelEl.textContent = `Endless: Room ${game.endlessRoomNum}`;
@@ -302,8 +308,7 @@
     hudScoreEl.textContent = String(game.score);
     hudTimeEl.textContent = formatTime(game.elapsedTime);
 
-    const hearts = "♥".repeat(Math.max(0, game.lives)) + "♡".repeat(Math.max(0, STARTING_LIVES - game.lives));
-    hudLivesEl.textContent = `${hearts} ${Math.max(0, game.lives)}`;
+    hudLivesEl.textContent = formatLivesText(game.lives);
     hudLivesEl.style.color = game.lives <= 1 ? "#ffb020" : "#38e8ff";
   }
 
@@ -891,6 +896,9 @@
     game.campaignIndex = index;
     if (index === 0 || game.campaignRunScores.length !== LEVELS.CAMPAIGN_LEVELS.length) {
       game.campaignRunScores = LEVELS.CAMPAIGN_LEVELS.map(() => 0);
+    } else {
+      // Ensure retrying an individual chamber restarts its contribution cleanly without score duplication
+      game.campaignRunScores[index] = 0;
     }
     game.level = LEVELS.getCampaignLevel(index);
     initLevelObjects(game.level);
@@ -1086,23 +1094,34 @@
     updateHUD();
     playSfx("clear");
 
-    // Final chamber goes straight to Campaign Clear after the hatch opens
+    const attemptTimeText = formatTime(game.elapsedTime);
+    const attemptBatteriesText = `${game.collectedBatteries.size} / ${game.level.batteries.length}`;
+    const attemptLivesText = formatLivesText(game.lives);
+    const attemptLivesColor = game.lives <= 1 ? "#ffb020" : "#38e8ff";
+
+    // Final chamber goes straight to Campaign Clear after the shuttle departs
     if (levelNum >= LEVELS.CAMPAIGN_LEVELS.length) {
       game.state = "CAMPAIGN_CLEAR";
+      document.getElementById("campaign-clear-time").textContent = attemptTimeText;
+      document.getElementById("campaign-clear-batteries").textContent = attemptBatteriesText;
+      const campaignLivesEl = document.getElementById("campaign-clear-lives");
+      campaignLivesEl.textContent = attemptLivesText;
+      campaignLivesEl.style.color = attemptLivesColor;
       document.getElementById("campaign-total-score").textContent = String(game.score);
       showOverlay("CAMPAIGN_CLEAR");
       return;
     }
 
     game.state = "LEVEL_CLEAR";
-    document.getElementById("clear-title").textContent = `${game.level.name} Cleared!`;
-    document.getElementById("clear-time").textContent = formatTime(game.elapsedTime);
-    document.getElementById("clear-batteries").textContent = `${game.collectedBatteries.size} / ${game.level.batteries.length}`;
-    document.getElementById("clear-score").textContent = String(game.levelScore);
-    document.getElementById("clear-total-score").textContent = String(game.score);
+    document.getElementById("clear-title").textContent = game.level.name;
+    document.getElementById("clear-time").textContent = attemptTimeText;
+    document.getElementById("clear-batteries").textContent = attemptBatteriesText;
+    const clearLivesEl = document.getElementById("clear-lives");
+    clearLivesEl.textContent = attemptLivesText;
+    clearLivesEl.style.color = attemptLivesColor;
 
     const nextBtn = document.getElementById("btn-next-level");
-    nextBtn.textContent = "Next Chamber";
+    nextBtn.textContent = "Next Level";
     showOverlay("LEVEL_CLEAR");
   }
 
@@ -1138,6 +1157,7 @@
       robot.vy = 0;
       robot.isCharging = false;
       robot.charge = 0;
+      updateHUD(); // Freeze displayed timer at exact exit arrival before animation runs
       const ex = game.level.exit;
       spawnParticles(
         ex.x + ex.w / 2,

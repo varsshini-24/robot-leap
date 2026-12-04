@@ -144,41 +144,55 @@
 
       <!-- 6. Level Complete Overlay -->
       <section class="overlay-screen hidden" id="screen-level-clear" aria-label="Chamber Cleared">
-        <div class="panel">
-          <h2 id="clear-title">Chamber Cleared!</h2>
-          <div class="stats-grid">
+        <div class="panel clear-results-panel">
+          <span class="unit-tag">CHAMBER CLEARED</span>
+          <h2 id="clear-title">1. Training Bay</h2>
+          <div class="stats-grid stats-grid-three">
             <div class="stat-box">
               <span class="stat-label">Time</span>
-              <span class="stat-val" id="clear-time">00:00</span>
+              <span class="stat-val text-cyan" id="clear-time">00:00</span>
             </div>
             <div class="stat-box">
               <span class="stat-label">Batteries</span>
               <span class="stat-val" id="clear-batteries">0 / 0</span>
             </div>
             <div class="stat-box">
-              <span class="stat-label">Level Score</span>
-              <span class="stat-val" id="clear-score">0</span>
-            </div>
-            <div class="stat-box">
-              <span class="stat-label">Total Score</span>
-              <span class="stat-val" id="clear-total-score">0</span>
+              <span class="stat-label">Lives Left</span>
+              <span class="stat-val text-cyan" id="clear-lives">♥♥♥ 3</span>
             </div>
           </div>
           <div class="menu-buttons">
-            <button type="button" class="btn btn-primary" id="btn-next-level">Next Chamber</button>
-            <button type="button" class="btn btn-secondary" id="btn-clear-replay">Replay</button>
-            <button type="button" class="btn btn-secondary" id="btn-clear-menu">Main Menu</button>
+            <button type="button" class="btn btn-primary" id="btn-next-level">Next Level</button>
+            <div class="menu-subgrid">
+              <button type="button" class="btn btn-secondary" id="btn-clear-replay">Retry Level</button>
+              <button type="button" class="btn btn-secondary" id="btn-clear-menu">Main Menu</button>
+            </div>
           </div>
         </div>
       </section>
 
       <!-- 7. Campaign Complete Overlay -->
       <section class="overlay-screen hidden" id="screen-campaign-clear" aria-label="Campaign Complete">
-        <div class="panel">
+        <div class="panel clear-results-panel clear-campaign-panel">
           <span class="unit-tag">TEST SEQUENCE COMPLETE</span>
           <h2>Campaign Cleared!</h2>
           <p class="subtitle">Unit G0045 passed all eight test chambers. Endless Mode is now unlocked!</p>
-          <div class="stats-grid">
+          <div class="results-section-label">Level 8 Results</div>
+          <div class="stats-grid stats-grid-three stats-grid-compact">
+            <div class="stat-box">
+              <span class="stat-label">Time</span>
+              <span class="stat-val text-cyan" id="campaign-clear-time">00:00</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">Batteries</span>
+              <span class="stat-val" id="campaign-clear-batteries">0 / 0</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">Lives Left</span>
+              <span class="stat-val text-cyan" id="campaign-clear-lives">♥♥♥ 3</span>
+            </div>
+          </div>
+          <div class="stats-grid stats-grid-compact">
             <div class="stat-box">
               <span class="stat-label">Total Campaign Score</span>
               <span class="stat-val" id="campaign-total-score">0</span>
@@ -190,8 +204,10 @@
           </div>
           <div class="menu-buttons">
             <button type="button" class="btn btn-primary" id="btn-start-endless">Start Endless Mode</button>
-            <button type="button" class="btn btn-secondary" id="btn-campaign-levels">Level Select</button>
-            <button type="button" class="btn btn-secondary" id="btn-campaign-menu">Main Menu</button>
+            <div class="menu-subgrid">
+              <button type="button" class="btn btn-secondary" id="btn-campaign-levels">Level Select</button>
+              <button type="button" class="btn btn-secondary" id="btn-campaign-menu">Main Menu</button>
+            </div>
           </div>
         </div>
       </section>

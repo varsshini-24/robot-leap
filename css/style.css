@@ -619,6 +619,41 @@ body {
   margin: 12px 0 16px;
 }
 
+.stats-grid-three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.stats-grid-compact {
+  margin: 6px 0 12px;
+}
+
+.clear-results-panel {
+  border-color: var(--cyan);
+  box-shadow:
+    inset 0 0 0 2px rgba(56, 232, 255, 0.12),
+    0 6px 0 #071022,
+    0 14px 32px rgba(0, 0, 0, 0.58);
+}
+
+.clear-campaign-panel {
+  max-width: 490px;
+  padding: 16px 20px;
+}
+
+.clear-campaign-panel .subtitle {
+  margin: 4px 0 10px;
+  font-size: 0.9rem;
+}
+
+.results-section-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--amber);
+  margin: 4px 0 4px;
+}
+
 .stat-box {
   background: rgba(10, 18, 36, 0.75);
   border: 1px solid rgba(56, 232, 255, 0.22);
@@ -872,6 +907,27 @@ body {
   #screen-levels .panel-footer .btn {
     min-height: 42px;
     min-width: 120px;
+  }
+
+  .clear-campaign-panel {
+    padding: 12px 14px;
+  }
+
+  .stats-grid-three {
+    gap: 6px;
+  }
+
+  .stats-grid-three .stat-box {
+    padding: 7px 6px;
+  }
+
+  .stats-grid-three .stat-val {
+    font-size: 0.96rem;
+  }
+
+  .clear-results-panel .btn {
+    min-height: 42px;
+    padding: 9px 10px;
   }
 
   .touch-btn {
