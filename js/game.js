@@ -62,12 +62,12 @@
   // ------------------------------------------------------------------------
   function loadSaveData() {
     const defaults = {
-      saveVersion: 2,
+      saveVersion: 3,
       unlockedLevel: 1,
       campaignCompleted: false,
       endlessUnlocked: false,
       bestCampaignScore: 0,
-      levelBestScores: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 },
+      levelBestScores: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0, 8: 0 },
       endlessBestRooms: 0,
       endlessBestScore: 0,
       seenTutorial: false,
@@ -86,26 +86,46 @@
         ...defaults,
         ...parsed,
         levelBestScores,
-        saveVersion: 2
+        saveVersion: 3
       };
       migrated.soundMuted = Boolean(parsed.soundMuted || parsed.soundEnabled === false);
 
-      // Upgrade saves from the previous 3-level campaign without losing Endless access
+      // Upgrade saves from earlier 3-level and 5-level campaigns without losing
+      // Endless Mode access, Endless records, or sound preferences.
+      const prevVersion = Number(parsed.saveVersion) || 0;
       const clearedLevel3 =
-        Boolean(parsed.campaignCompleted) || Number(levelBestScores[3]) > 0;
-      if ((!parsed.saveVersion || parsed.saveVersion < 2) && parsed.campaignCompleted) {
-        migrated.endlessUnlocked = true;
+        (prevVersion < 2 && Boolean(parsed.campaignCompleted)) ||
+        Number(levelBestScores[3]) > 0;
+      const clearedLevel5 =
+        (prevVersion === 2 && Boolean(parsed.campaignCompleted)) ||
+        Number(levelBestScores[5]) > 0;
+
+      migrated.endlessUnlocked = Boolean(
+        parsed.endlessUnlocked || parsed.campaignCompleted || clearedLevel5
+      );
+
+      if (prevVersion < 3 && (clearedLevel5 || parsed.campaignCompleted) && !(Number(levelBestScores[8]) > 0)) {
         migrated.campaignCompleted = false;
-      } else {
-        migrated.endlessUnlocked = Boolean(parsed.endlessUnlocked || parsed.campaignCompleted);
       }
+
       if (clearedLevel3) {
         migrated.unlockedLevel = Math.max(Number(migrated.unlockedLevel) || 1, 4);
       }
+      if (clearedLevel5) {
+        migrated.unlockedLevel = Math.max(Number(migrated.unlockedLevel) || 1, 6);
+      }
+
       migrated.unlockedLevel = Math.max(
         1,
         Math.min(LEVELS.CAMPAIGN_LEVELS.length, Number(migrated.unlockedLevel) || 1)
       );
+      if (prevVersion < 3) {
+        try {
+          localStorage.setItem(SAVE_KEY, JSON.stringify(migrated));
+        } catch (_err) {
+          // Ignore storage write errors
+        }
+      }
       return migrated;
     } catch (_err) {
       return defaults;
@@ -249,6 +269,18 @@
 
   function isLaunchBay() {
     return isCampaignLevel(5);
+  }
+
+  function isRooftopRelay() {
+    return isCampaignLevel(6);
+  }
+
+  function isSkyFreight() {
+    return isCampaignLevel(7);
+  }
+
+  function isExtractionPoint() {
+    return isCampaignLevel(8);
   }
 
   function formatTime(seconds) {
@@ -586,6 +618,111 @@
       pCtx.strokeRect(12.5, 8.5, 15, 4);
       pCtx.fillStyle = "#fff0b3";
       pCtx.fillRect(16, 10, 8, 1);
+    } else if (levelId === 6) {
+      // 6. Rooftop Relay: dark city skyline, blinking antennas, rain & rooftop gap
+      pCtx.fillStyle = "#081020";
+      pCtx.fillRect(0, 0, pw, ph);
+
+      // Skyline buildings
+      pCtx.fillStyle = "#0f1c34";
+      pCtx.fillRect(6, 20, 18, 34);
+      pCtx.fillRect(28, 14, 16, 40);
+      pCtx.fillRect(50, 22, 20, 32);
+      pCtx.fillRect(74, 16, 18, 38);
+
+      // Antennas & blinking tips
+      pCtx.fillStyle = "#263f6e";
+      pCtx.fillRect(35, 5, 2, 9);
+      pCtx.fillRect(82, 7, 2, 9);
+      pCtx.fillStyle = "#ffb020";
+      pCtx.fillRect(35, 4, 2, 2);
+      pCtx.fillStyle = "#38e8ff";
+      pCtx.fillRect(82, 6, 2, 2);
+
+      // Subtle rain ticks
+      pCtx.fillStyle = "rgba(130, 215, 255, 0.35)";
+      [[14, 10], [26, 26], [46, 12], [62, 18], [72, 8], [88, 22]].forEach(([rx, ry]) => {
+        pCtx.fillRect(rx, ry, 1, 4);
+      });
+
+      // Rooftops & wide final gap
+      pCtx.fillStyle = "#1a2c4f";
+      pCtx.fillRect(6, 40, 26, 6);
+      pCtx.fillRect(38, 32, 22, 6);
+      pCtx.fillRect(74, 30, 16, 7);
+      pCtx.fillStyle = "#38e8ff";
+      pCtx.fillRect(6, 40, 26, 2);
+      pCtx.fillRect(38, 32, 22, 2);
+      pCtx.fillRect(74, 30, 16, 2);
+      pCtx.fillStyle = "rgba(56, 232, 255, 0.55)";
+      pCtx.fillRect(79, 20, 6, 10);
+    } else if (levelId === 7) {
+      // 7. Sky Freight: overhead crane, suspended crate, vertical lift & cargo deck
+      pCtx.fillStyle = "#091224";
+      pCtx.fillRect(0, 0, pw, 6);
+      pCtx.fillStyle = "#1a2d50";
+      pCtx.fillRect(0, 6, pw, 2);
+
+      // Suspended background crate on cables
+      pCtx.fillStyle = "#162647";
+      pCtx.fillRect(72, 8, 1, 12);
+      pCtx.fillRect(84, 8, 1, 12);
+      pCtx.fillStyle = "#13223e";
+      pCtx.fillRect(68, 20, 20, 10);
+
+      // Boarding ledge + vertical lift shaft + cargo deck
+      pCtx.fillStyle = "#1a2c4f";
+      pCtx.fillRect(6, 41, 20, 6);
+      pCtx.fillRect(46, 22, 20, 6);
+      pCtx.fillRect(72, 34, 18, 6);
+      pCtx.fillStyle = "#38e8ff";
+      pCtx.fillRect(6, 41, 20, 2);
+      pCtx.fillRect(46, 22, 20, 2);
+      pCtx.fillStyle = "#5effc8"; // Checkpoint accent
+      pCtx.fillRect(72, 34, 18, 2);
+
+      // Vertical lift guide track & lift platform
+      pCtx.fillStyle = "rgba(56, 232, 255, 0.3)";
+      pCtx.fillRect(34, 14, 1, 32);
+      pCtx.fillStyle = "#203864";
+      pCtx.fillRect(28, 26, 14, 5);
+      pCtx.fillStyle = "#ffb020";
+      pCtx.fillRect(28, 26, 14, 2);
+    } else if (levelId === 8) {
+      // 8. Extraction Point: landing pad, timed hazard pulse, and extraction shuttle
+      pCtx.fillStyle = "#0b1428";
+      pCtx.fillRect(0, 0, pw, ph);
+
+      // Approach beacon tower
+      pCtx.fillStyle = "#152544";
+      pCtx.fillRect(76, 12, 6, 36);
+      pCtx.fillStyle = "#ffb020";
+      pCtx.fillRect(77, 10, 4, 2);
+
+      // Lower moving deck + launch pad
+      pCtx.fillStyle = "#1a2c4f";
+      pCtx.fillRect(58, 36, 24, 6);
+      pCtx.fillStyle = "#38e8ff";
+      pCtx.fillRect(58, 36, 24, 2);
+      pCtx.fillStyle = "#ff6d1f";
+      pCtx.fillRect(65, 32, 10, 4);
+
+      // Extraction Landing Pad (upper left) + Extraction Shuttle
+      pCtx.fillStyle = "#1a2c4f";
+      pCtx.fillRect(6, 30, 42, 7);
+      pCtx.fillStyle = "#38e8ff";
+      pCtx.fillRect(6, 30, 42, 2);
+
+      // Extraction shuttle silhouette
+      pCtx.fillStyle = "#2a4373";
+      pCtx.fillRect(10, 17, 26, 12);
+      pCtx.fillRect(34, 20, 5, 7);
+      pCtx.fillStyle = "#38e8ff";
+      pCtx.fillRect(28, 19, 6, 4);
+      pCtx.fillStyle = "#ffb020";
+      pCtx.fillRect(12, 25, 22, 2);
+      pCtx.fillStyle = "#5effc8";
+      pCtx.fillRect(18, 21, 5, 8);
     } else {
       // Endless Mode preview: endless sector portals & stepping platforms
       pCtx.strokeStyle = "rgba(56, 232, 255, 0.08)";
@@ -710,11 +847,16 @@
   // Level & Mode Transitions
   // ------------------------------------------------------------------------
   function initLevelObjects(levelData) {
-    // Initialize runtime state for moving platforms, patrol hazards, and switch hazards
+    // Initialize runtime state for moving platforms, vertical lifts, patrol hazards, and switch hazards
     levelData.movingPlatforms.forEach((mp) => {
-      mp.dir = 1;
-      mp.pauseTimer = 0;
+      const isVertical =
+        mp.yMin !== undefined && mp.yMax !== undefined && mp.yMax > mp.yMin;
+      mp.dir =
+        mp.startDir ||
+        (isVertical && mp.y >= mp.yMax ? -1 : 1);
+      mp.pauseTimer = mp.initialPause !== undefined ? mp.initialPause : isVertical ? 0.55 : 0;
       mp.dx = 0;
+      mp.dy = 0;
     });
     levelData.patrolHazards.forEach((hz) => {
       hz.dir = 1;
@@ -985,19 +1127,25 @@
       return;
     }
 
-    // Play exit door/hatch opening animation in Training Bay (L1) and Launch Bay (L5)
-    if (isTrainingBay() || isLaunchBay()) {
+    // Play exit door/hatch/shuttle departure animation in L1, L5, and L8
+    if (isTrainingBay() || isLaunchBay() || isExtractionPoint()) {
       game.state = "EXITING";
       game.exitAnimActive = true;
       game.exitAnimTimer = 0;
-      game.exitAnimDuration = isLaunchBay() ? 0.65 : 0.55;
+      game.exitAnimDuration = isExtractionPoint() ? 1.15 : isLaunchBay() ? 0.65 : 0.55;
       resetInputs();
       robot.vx = 0;
       robot.vy = 0;
       robot.isCharging = false;
       robot.charge = 0;
       const ex = game.level.exit;
-      spawnParticles(ex.x + ex.w / 2, ex.y + ex.h / 2, isLaunchBay() ? "#ffd24c" : "#38e8ff", 12, 95);
+      spawnParticles(
+        ex.x + ex.w / 2,
+        ex.y + ex.h / 2,
+        isLaunchBay() || isExtractionPoint() ? "#ffd24c" : "#38e8ff",
+        14,
+        105
+      );
       return;
     }
 
@@ -1155,23 +1303,39 @@
   function updateMovingPlatforms(dt) {
     game.level.movingPlatforms.forEach((mp) => {
       const oldX = mp.x;
+      const oldY = mp.y;
       if (mp.pauseTimer > 0) {
         mp.pauseTimer -= dt;
         mp.dx = 0;
+        mp.dy = 0;
         return;
       }
 
-      mp.x += mp.dir * mp.speed * dt;
-      if (mp.x >= mp.xMax) {
-        mp.x = mp.xMax;
-        mp.dir = -1;
-        mp.pauseTimer = mp.pauseTime || 0.35;
-      } else if (mp.x <= mp.xMin) {
-        mp.x = mp.xMin;
-        mp.dir = 1;
-        mp.pauseTimer = mp.pauseTime || 0.35;
+      if (mp.xMin !== undefined && mp.xMax !== undefined && mp.xMax > mp.xMin) {
+        mp.x += mp.dir * mp.speed * dt;
+        if (mp.x >= mp.xMax) {
+          mp.x = mp.xMax;
+          mp.dir = -1;
+          mp.pauseTimer = mp.pauseTime || 0.35;
+        } else if (mp.x <= mp.xMin) {
+          mp.x = mp.xMin;
+          mp.dir = 1;
+          mp.pauseTimer = mp.pauseTime || 0.35;
+        }
+      } else if (mp.yMin !== undefined && mp.yMax !== undefined && mp.yMax > mp.yMin) {
+        mp.y += mp.dir * mp.speed * dt;
+        if (mp.y >= mp.yMax) {
+          mp.y = mp.yMax;
+          mp.dir = -1;
+          mp.pauseTimer = mp.pauseTime || 0.55;
+        } else if (mp.y <= mp.yMin) {
+          mp.y = mp.yMin;
+          mp.dir = 1;
+          mp.pauseTimer = mp.pauseTime || 0.55;
+        }
       }
       mp.dx = mp.x - oldX;
+      mp.dy = mp.y - oldY;
     });
   }
 
@@ -1207,9 +1371,14 @@
   function updateRobot(dt) {
     const allPlatforms = [...game.level.platforms, ...game.level.movingPlatforms];
 
-    // Carry the robot along with any moving platform it is standing on
-    if (robot.grounded && robot.standingPlatform && robot.standingPlatform.dx) {
-      robot.x += robot.standingPlatform.dx;
+    // Carry the robot along with any horizontal shuttle or vertical lift it stands on
+    if (robot.grounded && robot.standingPlatform) {
+      if (robot.standingPlatform.dx) {
+        robot.x += robot.standingPlatform.dx;
+      }
+      if (robot.standingPlatform.dy) {
+        robot.y += robot.standingPlatform.dy;
+      }
     }
 
     const moveDir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
@@ -1707,6 +1876,203 @@
     });
   }
 
+  function drawRooftopRelayBackdrop() {
+    // Open night sky above the station skyline
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, STAGE_H);
+    skyGrad.addColorStop(0, "#060c1a");
+    skyGrad.addColorStop(0.65, "#0a1428");
+    skyGrad.addColorStop(1, "#0d1a33");
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(0, 0, STAGE_W, STAGE_H);
+
+    // Subtle distant stars high in night sky
+    ctx.fillStyle = "rgba(246, 243, 234, 0.25)";
+    [
+      [48, 36], [134, 62], [238, 28], [322, 74], [448, 40],
+      [530, 58], [642, 30], [728, 66], [854, 42], [918, 82]
+    ].forEach(([sx, sy]) => {
+      ctx.fillRect(sx, sy, 2, 2);
+    });
+
+    // Distant city skyline silhouettes (low-contrast behind platforms)
+    const buildings = [
+      { x: 12, y: 245, w: 86, h: 295, windows: true },
+      { x: 108, y: 210, w: 72, h: 330, antenna: true },
+      { x: 196, y: 270, w: 94, h: 270, windows: true },
+      { x: 304, y: 185, w: 68, h: 355, antenna: true },
+      { x: 388, y: 250, w: 88, h: 290, windows: true },
+      { x: 492, y: 220, w: 74, h: 320, antenna: true },
+      { x: 582, y: 275, w: 96, h: 265, windows: true },
+      { x: 696, y: 175, w: 72, h: 365, antenna: true },
+      { x: 784, y: 235, w: 86, h: 305, windows: true },
+      { x: 884, y: 205, w: 68, h: 335, antenna: true }
+    ];
+
+    buildings.forEach((b, idx) => {
+      ctx.fillStyle = idx % 2 === 0 ? "#0c172c" : "#0e1b34";
+      ctx.fillRect(b.x, b.y, b.w, b.h);
+      ctx.fillStyle = "#142444";
+      ctx.fillRect(b.x, b.y, b.w, 3);
+
+      // Subtle dimly lit window grid
+      if (b.windows) {
+        for (let wy = b.y + 18; wy < STAGE_H - 36; wy += 24) {
+          for (let wx = b.x + 12; wx < b.x + b.w - 14; wx += 18) {
+            if ((wx + wy + idx) % 5 === 0) {
+              ctx.fillStyle = (wx + idx) % 2 === 0
+                ? "rgba(56, 232, 255, 0.14)"
+                : "rgba(255, 176, 32, 0.12)";
+              ctx.fillRect(wx, wy, 7, 5);
+            }
+          }
+        }
+      }
+
+      // Rooftop relay antennas with blinking warning beacons
+      if (b.antenna) {
+        const ax = b.x + Math.floor(b.w / 2);
+        const mastH = 44 + (idx % 3) * 14;
+        ctx.fillStyle = "#1a2d50";
+        ctx.fillRect(ax - 2, b.y - mastH, 4, mastH);
+        ctx.fillRect(ax - 10, b.y - mastH + 14, 20, 2);
+        ctx.fillRect(ax - 7, b.y - mastH + 26, 14, 2);
+
+        const blink = Math.floor(game.globalTime * 2.2 + idx * 0.7) % 2 === 0;
+        ctx.fillStyle = blink
+          ? idx % 2 === 0
+            ? "#ff7a2f"
+            : "#38e8ff"
+          : "rgba(255, 176, 32, 0.2)";
+        ctx.fillRect(ax - 3, b.y - mastH - 4, 6, 4);
+      }
+    });
+
+    // Entry hatch bulkhead behind Level 6 spawn (connects from Level 5 Launch Bay)
+    ctx.fillStyle = "#13223e";
+    ctx.fillRect(36, 408, 34, 47);
+    ctx.fillStyle = "#1c3158";
+    ctx.fillRect(40, 412, 26, 43);
+    ctx.fillStyle = "rgba(255, 176, 32, 0.25)";
+    ctx.fillRect(42, 405, 22, 3);
+
+    // Subtle rain streaks drifting diagonally behind foreground objects
+    ctx.fillStyle = "rgba(138, 224, 255, 0.2)";
+    for (let i = 0; i < 42; i++) {
+      const rx = ((i * 73 + game.globalTime * 55) % (STAGE_W + 40)) - 20;
+      const ry = ((i * 119 + game.globalTime * 260) % (STAGE_H + 30)) - 20;
+      ctx.fillRect(Math.round(rx), Math.round(ry), 1, 8);
+      ctx.fillRect(Math.round(rx + 1), Math.round(ry + 4), 1, 5);
+    }
+  }
+
+  function drawSkyFreightBackdrop() {
+    // High-altitude industrial twilight backdrop
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, STAGE_H);
+    skyGrad.addColorStop(0, "#081022");
+    skyGrad.addColorStop(0.7, "#0d1832");
+    skyGrad.addColorStop(1, "#122142");
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(0, 0, STAGE_W, STAGE_H);
+
+    // Distant lower skyline silhouettes far beneath the freight yard
+    for (let x = 0; x < STAGE_W; x += 64) {
+      const h = 36 + ((x * 13) % 52);
+      ctx.fillStyle = "#0a1326";
+      ctx.fillRect(x, STAGE_H - h, 58, h);
+    }
+
+    // Overhead crane truss girder across top of freight yard
+    ctx.fillStyle = "#091020";
+    ctx.fillRect(0, 0, STAGE_W, 18);
+    ctx.fillStyle = "#162748";
+    ctx.fillRect(0, 18, STAGE_W, 4);
+    for (let cx = 24; cx < STAGE_W; cx += 64) {
+      ctx.fillStyle = "#13223e";
+      ctx.fillRect(cx, 2, 10, 16);
+      ctx.fillStyle = "#203864";
+      ctx.fillRect(cx + 20, 4, 24, 4);
+      ctx.fillRect(cx + 20, 12, 24, 4);
+    }
+
+    // Vertical support pylons in far background + blinking aviation beacons
+    [135, 505, 865].forEach((px, idx) => {
+      ctx.fillStyle = "#0e1930";
+      ctx.fillRect(px - 10, 22, 20, STAGE_H - 30);
+      ctx.fillStyle = "#142444";
+      for (let py = 46; py < STAGE_H - 40; py += 44) {
+        ctx.fillRect(px - 8, py, 16, 4);
+      }
+      const pulse = Math.floor(game.globalTime * 2 + idx) % 2 === 0;
+      ctx.fillStyle = pulse ? "rgba(255, 176, 32, 0.45)" : "rgba(255, 176, 32, 0.14)";
+      ctx.fillRect(px - 4, 22, 8, 4);
+    });
+
+    // Background suspended cargo containers on quiet steel cables (clearly dim)
+    [
+      { x: 74, y: 112, w: 68, h: 34 },
+      { x: 706, y: 88, w: 78, h: 38 }
+    ].forEach((crate) => {
+      ctx.fillStyle = "#162647";
+      ctx.fillRect(crate.x + 12, 22, 2, crate.y - 22);
+      ctx.fillRect(crate.x + crate.w - 14, 22, 2, crate.y - 22);
+      ctx.fillStyle = "#101d37";
+      ctx.fillRect(crate.x, crate.y, crate.w, crate.h);
+      ctx.strokeStyle = "#1b3058";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(crate.x + 0.5, crate.y + 0.5, crate.w - 1, crate.h - 1);
+      ctx.fillStyle = "#17294a";
+      ctx.fillRect(crate.x + 8, crate.y + 8, crate.w - 16, 3);
+      ctx.fillRect(crate.x + 8, crate.y + 18, crate.w - 16, 3);
+    });
+  }
+
+  function drawExtractionPointBackdrop() {
+    // Upper-station landing sky dusk
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, STAGE_H);
+    skyGrad.addColorStop(0, "#070e1f");
+    skyGrad.addColorStop(0.6, "#0b162d");
+    skyGrad.addColorStop(1, "#11203f");
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(0, 0, STAGE_W, STAGE_H);
+
+    // Subtle stars + distant horizon ridge
+    ctx.fillStyle = "rgba(246, 243, 234, 0.22)";
+    [
+      [340, 32], [440, 56], [560, 28], [675, 48], [790, 34], [890, 62]
+    ].forEach(([sx, sy]) => ctx.fillRect(sx, sy, 2, 2));
+
+    for (let bx = 0; bx < STAGE_W; bx += 80) {
+      const bh = 42 + ((bx * 17) % 46);
+      ctx.fillStyle = "#0a1326";
+      ctx.fillRect(bx, STAGE_H - bh, 72, bh);
+    }
+
+    // Pad approach floodlight beams beneath left Extraction Landing Pad
+    const beamGrad = ctx.createLinearGradient(0, 205, 0, STAGE_H);
+    beamGrad.addColorStop(0, "rgba(56, 232, 255, 0.08)");
+    beamGrad.addColorStop(1, "rgba(56, 232, 255, 0)");
+    ctx.fillStyle = beamGrad;
+    ctx.fillRect(60, 205, 250, STAGE_H - 205);
+
+    // Communications beacon mast & radar dish beside landing pad
+    ctx.fillStyle = "#111f3b";
+    ctx.fillRect(36, 205, 12, STAGE_H - 213);
+    ctx.fillStyle = "#132342";
+    ctx.fillRect(885, 110, 14, STAGE_H - 118);
+    ctx.fillStyle = "#1b3159";
+    ctx.fillRect(872, 130, 40, 6);
+    const pulse = Math.floor(game.globalTime * 3) % 2 === 0;
+    ctx.fillStyle = pulse ? "rgba(255, 176, 32, 0.55)" : "rgba(56, 232, 255, 0.3)";
+    ctx.fillRect(888, 102, 8, 6);
+
+    // Pad deck guide chevrons along left edge
+    for (let cy = 225; cy < 420; cy += 44) {
+      const lit = (Math.floor(game.globalTime * 4) + Math.floor(cy / 44)) % 4 === 0;
+      ctx.fillStyle = lit ? "rgba(56, 232, 255, 0.35)" : "rgba(56, 232, 255, 0.08)";
+      ctx.fillRect(14, cy, 8, 4);
+    }
+  }
+
   function drawBackground() {
     // Dark navy workshop backdrop
     ctx.fillStyle = "#0b1324";
@@ -1720,10 +2086,23 @@
       drawAssemblyLineBackdrop();
     } else if (isLaunchBay()) {
       drawLaunchBayBackdrop();
+    } else if (isRooftopRelay()) {
+      drawRooftopRelayBackdrop();
+    } else if (isSkyFreight()) {
+      drawSkyFreightBackdrop();
+    } else if (isExtractionPoint()) {
+      drawExtractionPointBackdrop();
     }
 
     // Subtle blueprint grid
-    const hasCustomBackdrop = isTrainingBay() || isCampaignLevel(3) || isCampaignLevel(4) || isLaunchBay();
+    const hasCustomBackdrop =
+      isTrainingBay() ||
+      isCampaignLevel(3) ||
+      isCampaignLevel(4) ||
+      isLaunchBay() ||
+      isRooftopRelay() ||
+      isSkyFreight() ||
+      isExtractionPoint();
     ctx.strokeStyle = hasCustomBackdrop ? "rgba(56, 232, 255, 0.035)" : "rgba(56, 232, 255, 0.055)";
     ctx.lineWidth = 1;
     ctx.beginPath();
@@ -1849,12 +2228,23 @@
         ctx.fillText("CHECKPOINT", cx, plat.y - 10);
       }
 
-      // Launch Bay low overhead beam underside caution trim
-      if (isLaunchBay() && idx === 1) {
+      // Launch Bay low overhead beam & Rooftop Relay overhang underside caution trim
+      if ((isLaunchBay() || isRooftopRelay()) && idx === 1) {
         ctx.fillStyle = "#ffb020";
         for (let bx = plat.x + 6; bx < plat.x + plat.w - 10; bx += 18) {
           ctx.fillRect(bx, plat.y + plat.h - 4, 10, 4);
         }
+      }
+
+      // Extraction Point shuttle landing pad markings
+      if (isExtractionPoint() && idx === 5) {
+        ctx.fillStyle = "#ffb020";
+        ctx.fillRect(plat.x + 12, plat.y + plat.h - 5, 22, 3);
+        ctx.fillRect(plat.x + plat.w - 34, plat.y + plat.h - 5, 22, 3);
+        ctx.fillStyle = "#c8d9f5";
+        ctx.font = "700 10px 'Segoe UI', sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("SHUTTLE LANDING PAD", plat.x + plat.w - 78, plat.y + plat.h - 8);
       }
     });
 
@@ -1877,9 +2267,44 @@
       });
     }
 
-    // Moving shuttle platforms + visible rail path
+    // Moving shuttle platforms & vertical lifts + visible rail paths
     game.level.movingPlatforms.forEach((mp) => {
-      // Dashed rail showing movement range
+      const isVertical =
+        mp.yMin !== undefined && mp.yMax !== undefined && mp.yMax > mp.yMin;
+
+      if (isVertical) {
+        const railX = Math.round(mp.x + mp.w / 2);
+        // Vertical lift guide track & end-stop brackets
+        ctx.save();
+        ctx.strokeStyle = "rgba(56, 232, 255, 0.32)";
+        ctx.setLineDash([6, 6]);
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(railX, mp.yMin);
+        ctx.lineTo(railX, mp.yMax + mp.h);
+        ctx.stroke();
+        ctx.restore();
+
+        // Top & bottom stop brackets
+        ctx.fillStyle = "#263f6e";
+        ctx.fillRect(mp.x + 12, mp.yMin - 3, mp.w - 24, 3);
+        ctx.fillRect(mp.x + 12, mp.yMax + mp.h, mp.w - 24, 3);
+        ctx.fillStyle = "#ffb020";
+        ctx.fillRect(railX - 4, mp.yMin - 4, 8, 2);
+        ctx.fillRect(railX - 4, mp.yMax + mp.h + 2, 8, 2);
+
+        // Lift carriage deck
+        ctx.fillStyle = "#1b3056";
+        ctx.fillRect(mp.x, mp.y, mp.w, mp.h);
+        ctx.fillStyle = mp.pauseTimer > 0 ? "#5effc8" : "#38e8ff";
+        ctx.fillRect(mp.x, mp.y, mp.w, 5);
+        ctx.fillStyle = "#ffb020";
+        ctx.fillRect(mp.x + 4, mp.y + mp.h - 4, 12, 3);
+        ctx.fillRect(mp.x + mp.w - 16, mp.y + mp.h - 4, 12, 3);
+        return;
+      }
+
+      // Dashed horizontal rail showing movement range
       ctx.save();
       ctx.strokeStyle = "rgba(56, 232, 255, 0.25)";
       ctx.setLineDash([6, 6]);
@@ -2088,6 +2513,118 @@
     ctx.fillRect(signX + 3, signY + 3, 3, 3);
   }
 
+  /**
+   * Draws the Extraction Point shuttle resting on the landing pad and animates
+   * its boarding door closing + thruster liftoff when the robot boards.
+   */
+  function drawExtractionShuttleExit(ex, pulse) {
+    const t = game.exitAnimActive
+      ? Math.min(1, game.exitAnimTimer / game.exitAnimDuration)
+      : 0;
+    const doorClosedRatio = game.exitAnimActive ? Math.min(1, t / 0.28) : 0;
+    const liftPhase = game.exitAnimActive ? Math.max(0, (t - 0.28) / 0.72) : 0;
+    const liftPx = Math.round(liftPhase * liftPhase * 245);
+    const padY = ex.y + ex.h;
+    const sx = ex.x - 18;
+    const sw = 104;
+    const sh = 54;
+    const sy = padY - sh - liftPx;
+
+    // Pad beacon light halo while waiting for boarding
+    if (!game.exitAnimActive) {
+      ctx.fillStyle = `rgba(56, 232, 255, ${0.14 * pulse})`;
+      ctx.fillRect(sx - 6, padY - 10, sw + 12, 10);
+    }
+
+    // Thruster ignition plumes below shuttle during liftoff
+    if (game.exitAnimActive && t > 0.14) {
+      const flicker = Math.sin(game.globalTime * 45) * 4;
+      const flameH = Math.round(14 + liftPhase * 22 + flicker);
+      [sx + 16, sx + sw - 32].forEach((fx) => {
+        ctx.fillStyle = "rgba(255, 176, 32, 0.85)";
+        ctx.fillRect(fx, sy + sh, 16, flameH);
+        ctx.fillStyle = "#fff0b3";
+        ctx.fillRect(fx + 3, sy + sh, 10, Math.max(6, flameH - 8));
+      });
+    }
+
+    // Landing skids / struts (tuck in slightly once airborne)
+    const legH = liftPx > 12 ? 3 : 6;
+    ctx.fillStyle = "#5c78ab";
+    ctx.fillRect(sx + 12, sy + sh - 2, 12, legH);
+    ctx.fillRect(sx + sw - 24, sy + sh - 2, 12, legH);
+
+    // Main shuttle hull
+    ctx.fillStyle = "#223966";
+    ctx.fillRect(sx, sy + 8, sw, sh - 10);
+    // Upper roof fuselage
+    ctx.fillStyle = "#2f4c82";
+    ctx.fillRect(sx + 10, sy, sw - 24, 14);
+    // Forward tapered nose (facing right toward open sky)
+    ctx.fillStyle = "#294478";
+    ctx.fillRect(sx + sw - 4, sy + 14, 14, sh - 18);
+    ctx.fillRect(sx + sw + 10, sy + 22, 8, sh - 28);
+    // Tail stabilizer fin
+    ctx.fillStyle = "#1b2e54";
+    ctx.fillRect(sx - 10, sy - 6, 14, 22);
+    ctx.fillStyle = "#ffb020";
+    ctx.fillRect(sx - 8, sy - 4, 8, 4);
+
+    // Amber safety hull stripe
+    ctx.fillStyle = "#ffb020";
+    ctx.fillRect(sx + 4, sy + sh - 10, sw - 4, 4);
+
+    // Glowing cockpit canopy
+    ctx.fillStyle = "#38e8ff";
+    ctx.fillRect(sx + sw - 18, sy + 12, 18, 12);
+    ctx.fillStyle = "#b5fbff";
+    ctx.fillRect(sx + sw - 14, sy + 14, 10, 4);
+
+    // Boarding bay doorway aligned with exit hitbox
+    const bayX = ex.x + 10;
+    const bayY = sy + 14;
+    const bayW = 36;
+    const bayH = sh - 18;
+    ctx.fillStyle = "#081224";
+    ctx.fillRect(bayX, bayY, bayW, bayH);
+    ctx.strokeStyle = "#38e8ff";
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(bayX + 0.5, bayY + 0.5, bayW - 1, bayH - 1);
+
+    if (doorClosedRatio < 0.99) {
+      ctx.fillStyle = `rgba(94, 255, 200, ${0.38 * pulse * (1 - doorClosedRatio)})`;
+      ctx.fillRect(bayX + 2, bayY + 2, bayW - 4, bayH - 4);
+    }
+
+    // Sliding shuttle hatch door closing up when robot boards
+    if (doorClosedRatio > 0) {
+      const coverH = Math.round(bayH * doorClosedRatio);
+      ctx.fillStyle = "#2c4575";
+      ctx.fillRect(bayX + 1, bayY + bayH - coverH, bayW - 2, coverH);
+      ctx.fillStyle = "#5effc8";
+      ctx.fillRect(bayX + 4, bayY + bayH - coverH + 2, bayW - 8, 2);
+    }
+
+    // Lit SHUTTLE boarding beacon above fuselage while waiting
+    if (!game.exitAnimActive) {
+      const signW = 72;
+      const signH = 15;
+      const signX = Math.round(ex.x + ex.w / 2 - signW / 2);
+      const signY = sy - 22;
+      ctx.fillStyle = "rgba(56, 232, 255, 0.2)";
+      ctx.fillRect(signX - 2, signY - 2, signW + 4, signH + 4);
+      ctx.fillStyle = "#0a1326";
+      ctx.fillRect(signX, signY, signW, signH);
+      ctx.strokeStyle = "#5effc8";
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(signX + 0.5, signY + 0.5, signW - 1, signH - 1);
+      ctx.fillStyle = "#f6f3ea";
+      ctx.font = "700 10px 'Segoe UI', sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("SHUTTLE", signX + signW / 2, signY + 11);
+    }
+  }
+
   function drawBatteriesAndExit() {
     if (!game.level) return;
 
@@ -2131,6 +2668,11 @@
 
     if (isLaunchBay()) {
       drawAnimatedDoorExit(ex, pulse, "HATCH", true);
+      return;
+    }
+
+    if (isExtractionPoint()) {
+      drawExtractionShuttleExit(ex, pulse);
       return;
     }
 
@@ -2446,18 +2988,21 @@
     drawBatteriesAndExit();
 
     if (game.level && game.state !== "LOADING") {
-      const blink =
-        game.respawnFlash > 0 && Math.floor(game.respawnFlash * 16) % 2 === 0 ? 0.35 : 1;
-      drawRobotSprite(ctx, robot.x, robot.y, robot.w, robot.h, {
-        facing: robot.facing,
-        charge: robot.charge,
-        isCharging: robot.isCharging,
-        grounded: robot.grounded,
-        walkCycle: robot.walkCycle,
-        squash: robot.squash,
-        blinkAlpha: blink
-      });
-      drawChargeMeter();
+      const hideRobotInShuttle = isExtractionPoint() && game.state === "EXITING";
+      if (!hideRobotInShuttle) {
+        const blink =
+          game.respawnFlash > 0 && Math.floor(game.respawnFlash * 16) % 2 === 0 ? 0.35 : 1;
+        drawRobotSprite(ctx, robot.x, robot.y, robot.w, robot.h, {
+          facing: robot.facing,
+          charge: robot.charge,
+          isCharging: robot.isCharging,
+          grounded: robot.grounded,
+          walkCycle: robot.walkCycle,
+          squash: robot.squash,
+          blinkAlpha: blink
+        });
+        drawChargeMeter();
+      }
       drawTutorialAndBanners();
     }
 

@@ -310,6 +310,166 @@
         { id: "l5_b3", x: 318, y: 160 }
       ],
       exit: { x: 52, y: 113, w: 42, h: 52 }
+    },
+
+    // ----------------------------------------------------------------------
+    // LEVEL 6: Rooftop Relay
+    // Exterior continuation beyond Level 5's escape hatch: rainy skyline,
+    // blinking relay antennas, a short jump under an overhang, and a final
+    // full-charge jump across a wide rooftop gap.
+    // ----------------------------------------------------------------------
+    {
+      id: 6,
+      name: "6. Rooftop Relay",
+      subtitle: "Overhang & Wide Rooftop Gap",
+      description: "Slip under the rooftop overhang, then unleash a full-charge leap.",
+      spawn: { x: 54, y: 419 },
+      showTutorialHint: false,
+      labels: [
+        { x: 203, y: 306, text: "OVERHANG" },
+        { x: 175, y: 438, text: "SHORT HOP" },
+        { x: 740, y: 315, text: "FULL CHARGE" }
+      ],
+      platforms: [
+        // Start rooftop outside the escape hatch
+        { x: 24, y: 455, w: 120, h: 26 },
+        // Low overhead duct overhang (short hop passes cleanly underneath)
+        { x: 138, y: 318, w: 130, h: 30 },
+        // Post-overhang roof deck
+        { x: 205, y: 455, w: 130, h: 26 },
+        // Mid relay roof step
+        { x: 380, y: 375, w: 105, h: 24 },
+        // Checkpoint & launch roof before the wide gap
+        { x: 520, y: 285, w: 120, h: 24, isCheckpoint: true },
+        // Far relay tower roof across the wide full-charge gap
+        { x: 840, y: 270, w: 100, h: 28 }
+      ],
+      movingPlatforms: [],
+      patrolHazards: [],
+      switchHazards: [],
+      batteries: [
+        { id: "l6_b1", x: 270, y: 420 },
+        { id: "l6_b2", x: 432, y: 340 },
+        { id: "l6_b3", x: 740, y: 195 }
+      ],
+      exit: { x: 874, y: 218, w: 38, h: 52 }
+    },
+
+    // ----------------------------------------------------------------------
+    // LEVEL 7: Sky Freight
+    // Suspended cargo yard: board a predictable vertical freight lift from a
+    // safe ledge, hop onto the cargo deck, grab an optional side battery, and
+    // cross from the checkpoint to the far cargo tower.
+    // ----------------------------------------------------------------------
+    {
+      id: 7,
+      name: "7. Sky Freight",
+      subtitle: "Vertical Lift & Cargo Yard",
+      description: "Ride the vertical lift to the cargo deck, then clear the final crossing.",
+      spawn: { x: 55, y: 424 },
+      showTutorialHint: false,
+      labels: [
+        { x: 268, y: 192, text: "CARGO LIFT" },
+        { x: 438, y: 211, text: "CARGO DECK" },
+        { x: 617, y: 176, text: "BONUS" },
+        { x: 755, y: 300, text: "FINAL CROSSING" }
+      ],
+      platforms: [
+        // Safe boarding ledge next to the vertical lift
+        { x: 24, y: 460, w: 150, h: 26 },
+        // Upper cargo deck reachable from the top of the lift cycle
+        { x: 365, y: 225, w: 145, h: 26 },
+        // Optional side cargo perch holding a bonus battery
+        { x: 565, y: 140, w: 105, h: 22 },
+        // Checkpoint before the final crossing
+        { x: 525, y: 345, w: 165, h: 26, isCheckpoint: true },
+        // Exit cargo tower
+        { x: 820, y: 245, w: 115, h: 28 }
+      ],
+      movingPlatforms: [
+        // Predictable vertical freight lift pausing cleanly at top and bottom
+        {
+          x: 220,
+          y: 440,
+          w: 96,
+          h: 20,
+          yMin: 215,
+          yMax: 440,
+          speed: 78,
+          pauseTime: 0.75
+        }
+      ],
+      patrolHazards: [],
+      switchHazards: [],
+      batteries: [
+        { id: "l7_b1", x: 438, y: 190 },
+        { id: "l7_b2", x: 617, y: 105 }, // Optional battery on side platform
+        { id: "l7_b3", x: 755, y: 185 }
+      ],
+      exit: { x: 862, y: 193, w: 38, h: 52 }
+    },
+
+    // ----------------------------------------------------------------------
+    // LEVEL 8: Extraction Point
+    // Shuttle landing pad finale: checkpoint before the final sequence,
+    // combining a moving platform, a timed hazard, and a final charged jump
+    // onto the extraction shuttle pad.
+    // ----------------------------------------------------------------------
+    {
+      id: 8,
+      name: "8. Extraction Point",
+      subtitle: "Shuttle Landing Pad",
+      description: "Cross the shuttle and timed hazard, then leap into the extraction ship.",
+      spawn: { x: 54, y: 434 },
+      showTutorialHint: false,
+      labels: [
+        { x: 840, y: 306, text: "WATCH CYCLE" },
+        { x: 438, y: 206, text: "FULL CHARGE" }
+      ],
+      platforms: [
+        // Start pad
+        { x: 24, y: 470, w: 115, h: 26 },
+        // Warm-up step
+        { x: 185, y: 415, w: 95, h: 24 },
+        // Checkpoint before the final extraction sequence
+        { x: 330, y: 375, w: 135, h: 26, isCheckpoint: true },
+        // Timed hazard deck
+        { x: 765, y: 265, w: 150, h: 24 },
+        // Upper launch ledge for the final charged jump to the shuttle
+        { x: 525, y: 185, w: 115, h: 24 },
+        // Shuttle landing pad (upper left)
+        { x: 45, y: 175, w: 305, h: 30 }
+      ],
+      movingPlatforms: [
+        {
+          x: 515,
+          y: 315,
+          w: 95,
+          h: 20,
+          xMin: 510,
+          xMax: 615,
+          speed: 95,
+          pauseTime: 0.4
+        }
+      ],
+      patrolHazards: [],
+      switchHazards: [
+        {
+          x: 802,
+          y: 243,
+          w: 76,
+          h: 22,
+          offDuration: 1.5,
+          warnDuration: 0.85,
+          onDuration: 1.25
+        }
+      ],
+      batteries: [
+        { id: "l8_b1", x: 232, y: 380 },
+        { id: "l8_b2", x: 840, y: 210 },
+        { id: "l8_b3", x: 438, y: 115 }
+      ],
+      exit: { x: 102, y: 118, w: 66, h: 57 }
     }
   ];
 
