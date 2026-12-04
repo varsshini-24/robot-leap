@@ -313,6 +313,303 @@
     updateHUD();
   }
 
+  /**
+   * Draws a 96x54 pixel-art chamber preview onto a Level Select card canvas,
+   * reusing each chamber's workshop/reactor/factory/hangar colors and landmarks.
+   */
+  function drawLevelCardPreview(previewCanvas, levelId) {
+    const pCtx = previewCanvas.getContext("2d");
+    const pw = previewCanvas.width;  // 96
+    const ph = previewCanvas.height; // 54
+
+    // Base dark navy workshop background
+    pCtx.fillStyle = "#0b1324";
+    pCtx.fillRect(0, 0, pw, ph);
+
+    if (levelId === 1) {
+      // 1. Training Bay: dim steel-panel workshop wall, cables, workbench & cyan maintenance dock
+      for (let x = 0; x < pw; x += 24) {
+        for (let y = 4; y < ph; y += 18) {
+          pCtx.fillStyle = "#0e182e";
+          pCtx.fillRect(x + 1, y + 1, 22, 16);
+          pCtx.strokeStyle = "#142240";
+          pCtx.lineWidth = 1;
+          pCtx.strokeRect(x + 1.5, y + 1.5, 21, 15);
+        }
+      }
+      // Overhead cable & ceiling strip
+      pCtx.fillStyle = "#091020";
+      pCtx.fillRect(0, 0, pw, 4);
+      pCtx.fillStyle = "#1a2b4d";
+      pCtx.fillRect(10, 5, 24, 2);
+      pCtx.fillRect(14, 7, 16, 2);
+      pCtx.fillRect(60, 5, 26, 2);
+      pCtx.fillRect(65, 7, 16, 2);
+
+      // Workbench silhouette + dim amber lamp behind dock
+      pCtx.fillStyle = "#101b33";
+      pCtx.fillRect(24, 24, 22, 14);
+      pCtx.fillStyle = "#142342";
+      pCtx.fillRect(21, 35, 28, 3);
+      pCtx.fillStyle = "rgba(255, 176, 32, 0.25)";
+      pCtx.fillRect(41, 28, 4, 4);
+
+      // Cyan maintenance dock + soft upward cyan light
+      const glow = pCtx.createLinearGradient(0, 26, 0, 38);
+      glow.addColorStop(0, "rgba(56, 232, 255, 0)");
+      glow.addColorStop(1, "rgba(56, 232, 255, 0.26)");
+      pCtx.fillStyle = glow;
+      pCtx.fillRect(10, 26, 40, 12);
+
+      pCtx.fillStyle = "#121f3a";
+      pCtx.fillRect(8, 38, 44, 10);
+      pCtx.fillStyle = "#38e8ff";
+      pCtx.fillRect(8, 38, 44, 3);
+      pCtx.fillStyle = "#a6f8ff";
+      pCtx.fillRect(8, 38, 44, 1);
+      pCtx.fillStyle = "#b87c1a";
+      pCtx.fillRect(10, 45, 5, 2);
+      pCtx.fillRect(45, 45, 5, 2);
+
+      // Mini robot silhouette + step platform
+      pCtx.fillStyle = "#dce4f2";
+      pCtx.fillRect(16, 29, 6, 4);
+      pCtx.fillStyle = "#38e8ff";
+      pCtx.fillRect(19, 30, 3, 2);
+      pCtx.fillStyle = "#2d4570";
+      pCtx.fillRect(16, 33, 6, 3);
+      pCtx.fillStyle = "#ffb020";
+      pCtx.fillRect(18, 34, 2, 2);
+      pCtx.fillStyle = "#8fa5cc";
+      pCtx.fillRect(16, 36, 2, 2);
+      pCtx.fillRect(20, 36, 2, 2);
+
+      pCtx.fillStyle = "#0f1b33";
+      pCtx.fillRect(62, 30, 26, 8);
+      pCtx.fillStyle = "#38e8ff";
+      pCtx.fillRect(62, 30, 26, 2);
+    } else if (levelId === 2) {
+      // 2. Conveyor Room: moving shuttle, rail, landing platform & patrol drone
+      pCtx.strokeStyle = "rgba(56, 232, 255, 0.06)";
+      pCtx.lineWidth = 1;
+      for (let x = 16; x < pw; x += 16) {
+        pCtx.beginPath();
+        pCtx.moveTo(x, 0);
+        pCtx.lineTo(x, ph);
+        pCtx.stroke();
+      }
+      // Safe ledge left
+      pCtx.fillStyle = "#1a2c4f";
+      pCtx.fillRect(4, 38, 22, 8);
+      pCtx.fillStyle = "#38e8ff";
+      pCtx.fillRect(4, 38, 22, 2);
+
+      // Moving shuttle dashed rail + shuttle
+      pCtx.strokeStyle = "rgba(56, 232, 255, 0.35)";
+      pCtx.setLineDash([3, 3]);
+      pCtx.beginPath();
+      pCtx.moveTo(28, 34);
+      pCtx.lineTo(64, 34);
+      pCtx.stroke();
+      pCtx.setLineDash([]);
+
+      pCtx.fillStyle = "#203864";
+      pCtx.fillRect(36, 31, 22, 6);
+      pCtx.fillStyle = "#38e8ff";
+      pCtx.fillRect(36, 31, 22, 2);
+      pCtx.fillStyle = "rgba(56, 232, 255, 0.55)";
+      pCtx.fillRect(40, 37, 5, 2);
+      pCtx.fillRect(50, 37, 5, 2);
+
+      // Landing platform right + upper patrol drone bridge
+      pCtx.fillStyle = "#1a2c4f";
+      pCtx.fillRect(68, 26, 24, 9);
+      pCtx.fillStyle = "#38e8ff";
+      pCtx.fillRect(68, 26, 24, 2);
+
+      pCtx.fillStyle = "#1a2c4f";
+      pCtx.fillRect(24, 17, 42, 6);
+      pCtx.fillStyle = "#38e8ff";
+      pCtx.fillRect(24, 17, 42, 2);
+      // Patrolling amber drone
+      pCtx.fillStyle = "#3b2314";
+      pCtx.fillRect(42, 10, 10, 7);
+      pCtx.fillStyle = "#ffb020";
+      pCtx.fillRect(43, 9, 8, 2);
+      pCtx.fillStyle = "#ff6d1f";
+      pCtx.fillRect(45, 12, 4, 3);
+    } else if (levelId === 3) {
+      // 3. Core Chamber: amber reactor column, cooling pipes & warning lights
+      // Central reactor column
+      pCtx.fillStyle = "#0e182e";
+      pCtx.fillRect(34, 4, 28, ph - 8);
+      pCtx.strokeStyle = "#18294c";
+      pCtx.strokeRect(34.5, 4.5, 27, ph - 9);
+      for (let ry = 10; ry < ph - 10; ry += 12) {
+        pCtx.fillStyle = "#162647";
+        pCtx.fillRect(37, ry, 22, 3);
+        pCtx.fillStyle = "rgba(255, 145, 28, 0.32)";
+        pCtx.fillRect(39, ry + 4, 18, 6);
+      }
+
+      // Cooling pipes (left, right, top & bottom manifold)
+      pCtx.fillStyle = "#111e38";
+      pCtx.fillRect(4, 4, 6, ph - 8);
+      pCtx.fillRect(pw - 10, 4, 6, ph - 8);
+      pCtx.fillRect(10, ph - 9, pw - 20, 5);
+      pCtx.fillStyle = "#223966";
+      pCtx.fillRect(3, 18, 8, 3);
+      pCtx.fillRect(3, 34, 8, 3);
+      pCtx.fillRect(pw - 11, 18, 8, 3);
+      pCtx.fillRect(pw - 11, 34, 8, 3);
+      pCtx.fillStyle = "rgba(56, 232, 255, 0.35)";
+      pCtx.fillRect(6, 24, 2, 6);
+      pCtx.fillRect(pw - 8, 24, 2, 6);
+
+      // Ceiling amber warning beacons
+      [22, 48, 74].forEach((bx) => {
+        pCtx.fillStyle = "#1c2d4f";
+        pCtx.fillRect(bx - 4, 2, 8, 4);
+        pCtx.fillStyle = "#ffb020";
+        pCtx.fillRect(bx - 3, 3, 6, 2);
+      });
+
+      // Platforms & active amber pulse emitter
+      pCtx.fillStyle = "#1a2c4f";
+      pCtx.fillRect(14, 34, 22, 6);
+      pCtx.fillRect(64, 28, 22, 6);
+      pCtx.fillStyle = "#38e8ff";
+      pCtx.fillRect(14, 34, 22, 2);
+      pCtx.fillStyle = "#5effc8"; // Checkpoint platform
+      pCtx.fillRect(64, 28, 22, 2);
+
+      pCtx.fillStyle = "#1a2c4f";
+      pCtx.fillRect(38, 38, 22, 6);
+      pCtx.fillStyle = "#38e8ff";
+      pCtx.fillRect(38, 38, 22, 2);
+      pCtx.fillStyle = "#ff6d1f";
+      pCtx.fillRect(41, 33, 16, 5);
+      pCtx.fillStyle = "#ffd166";
+      pCtx.fillRect(43, 31, 3, 2);
+      pCtx.fillRect(49, 31, 3, 2);
+      pCtx.fillRect(54, 31, 3, 2);
+    } else if (levelId === 4) {
+      // 4. Assembly Line: robotic arms, gantry rail & lower conveyor machinery
+      pCtx.fillStyle = "#091020";
+      pCtx.fillRect(0, 0, pw, 5);
+      pCtx.fillStyle = "#172747";
+      pCtx.fillRect(0, 5, pw, 2);
+
+      // Two robotic arms from overhead gantry
+      [24, 68].forEach((ax, i) => {
+        const dir = i === 0 ? 1 : -1;
+        pCtx.fillStyle = "#1a2d50";
+        pCtx.fillRect(ax - 5, 5, 10, 5);
+        pCtx.fillStyle = "#223966";
+        pCtx.fillRect(ax - 2, 10, 4, 8);
+        pCtx.fillStyle = "#1c2f54";
+        pCtx.fillRect(dir > 0 ? ax : ax - 8, 16, 10, 4);
+        pCtx.fillStyle = "#263f6e";
+        pCtx.fillRect(ax + dir * 6 - 2, 20, 4, 7);
+        pCtx.fillStyle = "#ffb020";
+        pCtx.fillRect(ax - 1, 7, 2, 2);
+      });
+
+      // Lower factory conveyor machinery & crates
+      pCtx.fillStyle = "#101b33";
+      pCtx.fillRect(6, 44, pw - 12, 6);
+      pCtx.fillStyle = "#192b4f";
+      for (let rx = 12; rx < pw - 12; rx += 12) {
+        pCtx.fillRect(rx, 46, 3, 3);
+      }
+      pCtx.fillStyle = "#152544";
+      pCtx.fillRect(16, 38, 10, 6);
+      pCtx.fillRect(58, 38, 10, 6);
+
+      // Factory bridge + shuttle + drone
+      pCtx.fillStyle = "#1a2c4f";
+      pCtx.fillRect(10, 26, 36, 6);
+      pCtx.fillStyle = "#38e8ff";
+      pCtx.fillRect(10, 26, 36, 2);
+      pCtx.fillStyle = "#ffb020";
+      pCtx.fillRect(24, 21, 7, 5);
+
+      pCtx.fillStyle = "#203864";
+      pCtx.fillRect(56, 30, 20, 5);
+      pCtx.fillStyle = "#38e8ff";
+      pCtx.fillRect(56, 30, 20, 2);
+    } else if (levelId === 5) {
+      // 5. Launch Bay: hangar trusses, rocket gantry & lit escape hatch
+      [14, 48, 82].forEach((tx) => {
+        pCtx.fillStyle = "#0e182e";
+        pCtx.fillRect(tx, 3, 5, ph - 6);
+      });
+      // Rocket & launch tower silhouette on right
+      pCtx.fillStyle = "#121f3a";
+      pCtx.fillRect(66, 12, 8, 38);
+      pCtx.fillStyle = "#162647";
+      pCtx.fillRect(76, 16, 10, 32);
+      pCtx.fillRect(79, 10, 4, 6);
+      pCtx.fillStyle = "#1c3158";
+      pCtx.fillRect(73, 41, 3, 7);
+      pCtx.fillRect(86, 41, 3, 7);
+
+      // Low beam with amber caution stripes
+      pCtx.fillStyle = "#1a2c4f";
+      pCtx.fillRect(36, 30, 24, 6);
+      pCtx.fillStyle = "#38e8ff";
+      pCtx.fillRect(36, 30, 24, 2);
+      pCtx.fillStyle = "#ffb020";
+      pCtx.fillRect(38, 34, 4, 2);
+      pCtx.fillRect(46, 34, 4, 2);
+      pCtx.fillRect(54, 34, 4, 2);
+
+      // Elevated platform & lit Escape Hatch on left
+      pCtx.fillStyle = "#1a2c4f";
+      pCtx.fillRect(8, 30, 24, 7);
+      pCtx.fillStyle = "#38e8ff";
+      pCtx.fillRect(8, 30, 24, 2);
+
+      pCtx.fillStyle = "#2c4575";
+      pCtx.fillRect(13, 14, 14, 16);
+      pCtx.fillStyle = "#192d52";
+      pCtx.fillRect(15, 16, 10, 14);
+      pCtx.fillStyle = "#ffb020";
+      pCtx.fillRect(13, 14, 2, 2);
+      pCtx.fillRect(25, 14, 2, 2);
+      pCtx.fillRect(19, 20, 2, 6);
+      // Lit hatch beacon sign
+      pCtx.fillStyle = "#0a1326";
+      pCtx.fillRect(12, 8, 16, 5);
+      pCtx.strokeStyle = "#ffb020";
+      pCtx.lineWidth = 1;
+      pCtx.strokeRect(12.5, 8.5, 15, 4);
+      pCtx.fillStyle = "#fff0b3";
+      pCtx.fillRect(16, 10, 8, 1);
+    } else {
+      // Endless Mode preview: endless sector portals & stepping platforms
+      pCtx.strokeStyle = "rgba(56, 232, 255, 0.08)";
+      for (let x = 16; x < pw; x += 16) {
+        pCtx.beginPath();
+        pCtx.moveTo(x, 0);
+        pCtx.lineTo(x, ph);
+        pCtx.stroke();
+      }
+      pCtx.fillStyle = "#1a2c4f";
+      pCtx.fillRect(8, 38, 22, 6);
+      pCtx.fillRect(37, 29, 22, 6);
+      pCtx.fillRect(66, 20, 22, 6);
+      pCtx.fillStyle = "#38e8ff";
+      pCtx.fillRect(8, 38, 22, 2);
+      pCtx.fillRect(37, 29, 22, 2);
+      pCtx.fillRect(66, 20, 22, 2);
+      pCtx.fillStyle = "#ffb020";
+      pCtx.fillRect(45, 23, 6, 6);
+      pCtx.fillStyle = "rgba(56, 232, 255, 0.45)";
+      pCtx.fillRect(74, 9, 8, 11);
+    }
+  }
+
   function renderLevelSelect() {
     const grid = document.getElementById("level-grid");
     grid.innerHTML = "";
@@ -320,19 +617,50 @@
     LEVELS.CAMPAIGN_LEVELS.forEach((lvl, idx) => {
       const levelNum = idx + 1;
       const unlocked = levelNum <= saveData.unlockedLevel;
-      const best = saveData.levelBestScores[levelNum] || 0;
+      const best = Number(saveData.levelBestScores[levelNum]) || 0;
+      const cleared =
+        unlocked &&
+        (levelNum < saveData.unlockedLevel ||
+          best > 0 ||
+          (levelNum === LEVELS.CAMPAIGN_LEVELS.length && saveData.campaignCompleted));
+
+      let statusLabel = "Locked";
+      let statusClass = "status-locked";
+      if (cleared) {
+        statusLabel = "Cleared";
+        statusClass = "status-cleared";
+      } else if (unlocked) {
+        statusLabel = "Unlocked";
+        statusClass = "status-unlocked";
+      }
+
+      const metaText = cleared && best > 0 ? `Best: ${best} pts` : lvl.description;
 
       const card = document.createElement("button");
       card.type = "button";
       card.className = "level-card";
       card.disabled = !unlocked;
-      card.innerHTML = `
-        <span class="level-card-title">${lvl.name}</span>
-        <span class="level-card-meta">${lvl.description}</span>
-        <span class="level-card-status ${unlocked ? "text-cyan" : "text-amber"}">
-          ${unlocked ? (best > 0 ? `Unlocked • Best: ${best}` : "Unlocked") : "Locked"}
-        </span>
+      card.setAttribute("aria-label", `${lvl.name} — ${statusLabel}${cleared && best > 0 ? `, Best ${best} points` : ""}`);
+
+      const preview = document.createElement("canvas");
+      preview.className = "level-preview-canvas";
+      preview.width = 96;
+      preview.height = 54;
+      preview.setAttribute("aria-hidden", "true");
+      drawLevelCardPreview(preview, lvl.id);
+
+      const body = document.createElement("div");
+      body.className = "level-card-body";
+      body.innerHTML = `
+        <div class="level-card-top">
+          <span class="level-card-title">${lvl.name}</span>
+          <span class="level-status-pill ${statusClass}">${statusLabel}</span>
+        </div>
+        <span class="level-card-meta">${metaText}</span>
       `;
+
+      card.appendChild(preview);
+      card.appendChild(body);
       if (unlocked) {
         card.addEventListener("click", () => startCampaignLevel(idx));
       }
@@ -341,21 +669,37 @@
 
     // Endless Mode card
     const endlessUnlocked = Boolean(saveData.endlessUnlocked || saveData.campaignCompleted);
+    const endlessStatus = endlessUnlocked ? "Unlocked" : "Locked";
+    const endlessClass = endlessUnlocked ? "status-unlocked" : "status-locked";
+    const endlessMeta = endlessUnlocked
+      ? `Best: ${saveData.endlessBestRooms} Rooms (${saveData.endlessBestScore} pts)`
+      : "Complete Level 5 to Unlock";
+
     const endlessCard = document.createElement("button");
     endlessCard.type = "button";
     endlessCard.className = "level-card";
     endlessCard.disabled = !endlessUnlocked;
-    endlessCard.innerHTML = `
-      <span class="level-card-title">Endless Mode</span>
-      <span class="level-card-meta">Infinite test chambers with scaling timing &amp; gaps.</span>
-      <span class="level-card-status ${endlessUnlocked ? "text-cyan" : "text-amber"}">
-        ${
-          endlessUnlocked
-            ? `Unlocked • Best: ${saveData.endlessBestRooms} Rooms (${saveData.endlessBestScore} pts)`
-            : "Complete Level 5 to Unlock"
-        }
-      </span>
+    endlessCard.setAttribute("aria-label", `Endless Mode — ${endlessStatus}, ${endlessMeta}`);
+
+    const endlessPreview = document.createElement("canvas");
+    endlessPreview.className = "level-preview-canvas";
+    endlessPreview.width = 96;
+    endlessPreview.height = 54;
+    endlessPreview.setAttribute("aria-hidden", "true");
+    drawLevelCardPreview(endlessPreview, "endless");
+
+    const endlessBody = document.createElement("div");
+    endlessBody.className = "level-card-body";
+    endlessBody.innerHTML = `
+      <div class="level-card-top">
+        <span class="level-card-title">Endless Mode</span>
+        <span class="level-status-pill ${endlessClass}">${endlessStatus}</span>
+      </div>
+      <span class="level-card-meta">${endlessMeta}</span>
     `;
+
+    endlessCard.appendChild(endlessPreview);
+    endlessCard.appendChild(endlessBody);
     if (endlessUnlocked) {
       endlessCard.addEventListener("click", () => startEndlessMode());
     }

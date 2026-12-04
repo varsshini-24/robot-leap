@@ -440,6 +440,10 @@ body {
 }
 
 /* Level Select Grid */
+#screen-levels .panel-wide {
+  max-width: 730px;
+}
+
 .level-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -449,9 +453,10 @@ body {
 
 .level-card {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 12px 14px;
+  flex-direction: row;
+  align-items: center;
+  gap: 11px;
+  padding: 9px 11px;
   background: var(--bg-card);
   border: 2px solid var(--border-subtle);
   border-radius: 8px;
@@ -468,25 +473,81 @@ body {
 }
 
 .level-card:disabled {
-  opacity: 0.52;
+  opacity: 0.62;
   cursor: not-allowed;
-  border-color: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 176, 32, 0.22);
+}
+
+.level-preview-canvas {
+  width: 96px;
+  height: 54px;
+  flex-shrink: 0;
+  border-radius: 5px;
+  border: 1.5px solid rgba(56, 232, 255, 0.4);
+  background: #0b1324;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.level-card:disabled .level-preview-canvas {
+  border-color: rgba(255, 176, 32, 0.28);
+  filter: saturate(0.6) brightness(0.75);
+}
+
+.level-card-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.level-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
 }
 
 .level-card-title {
-  font-size: 1rem;
+  font-size: 0.95rem;
   font-weight: 700;
+  color: var(--text-warm);
+}
+
+.level-status-pill {
+  flex-shrink: 0;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 2px 6px;
+  border-radius: 4px;
+  border: 1px solid transparent;
+}
+
+.status-cleared {
+  color: #081224;
+  background: #5effc8;
+  border-color: #5effc8;
+}
+
+.status-unlocked {
+  color: #081224;
+  background: var(--cyan);
+  border-color: var(--cyan);
+}
+
+.status-locked {
+  color: var(--amber);
+  background: rgba(255, 176, 32, 0.14);
+  border-color: rgba(255, 176, 32, 0.45);
 }
 
 .level-card-meta {
-  font-size: 0.8rem;
+  font-size: 0.77rem;
+  line-height: 1.25;
   color: var(--text-muted);
-}
-
-.level-card-status {
-  font-size: 0.76rem;
-  font-weight: 700;
-  margin-top: 2px;
 }
 
 /* How to Play List */
@@ -671,7 +732,7 @@ body {
   }
 
   .stage-wrapper.has-overlay {
-    min-height: 522px;
+    min-height: 548px;
     aspect-ratio: auto;
     align-items: flex-start;
   }
@@ -730,12 +791,22 @@ body {
   }
 
   .level-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 7px;
+    grid-template-columns: 1fr;
+    gap: 5px;
   }
 
   .level-card {
-    padding: 8px 9px;
+    padding: 6px 8px;
+    gap: 9px;
+    min-height: 56px;
+  }
+
+  .level-preview-canvas {
+    width: 76px;
+    height: 43px;
+  }
+
+  .level-card-body {
     gap: 2px;
   }
 
@@ -743,13 +814,23 @@ body {
     font-size: 0.86rem;
   }
 
+  .level-status-pill {
+    font-size: 0.64rem;
+    padding: 1px 5px;
+  }
+
   .level-card-meta {
     font-size: 0.72rem;
     line-height: 1.2;
   }
 
-  .level-card-status {
-    font-size: 0.7rem;
+  #screen-levels .panel {
+    padding: 10px 12px;
+  }
+
+  #screen-levels .panel-footer .btn {
+    min-height: 42px;
+    min-width: 120px;
   }
 
   .touch-btn {
