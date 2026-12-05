@@ -62,12 +62,12 @@
   // ------------------------------------------------------------------------
   function loadSaveData() {
     const defaults = {
-      saveVersion: 3,
+      saveVersion: 4,
       unlockedLevel: 1,
       campaignCompleted: false,
       endlessUnlocked: false,
       bestCampaignScore: 0,
-      levelBestScores: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0, 8: 0 },
+      levelBestScores: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0, 8: 0, 9: 0, 10: 0 },
       endlessBestRooms: 0,
       endlessBestScore: 0,
       seenTutorial: false,
@@ -86,11 +86,11 @@
         ...defaults,
         ...parsed,
         levelBestScores,
-        saveVersion: 3
+        saveVersion: 4
       };
       migrated.soundMuted = Boolean(parsed.soundMuted || parsed.soundEnabled === false);
 
-      // Upgrade saves from earlier 3-level and 5-level campaigns without losing
+      // Upgrade saves from earlier 3-level, 5-level, and 8-level campaigns without losing
       // Endless Mode access, Endless records, or sound preferences.
       const prevVersion = Number(parsed.saveVersion) || 0;
       const clearedLevel3 =
@@ -99,12 +99,15 @@
       const clearedLevel5 =
         (prevVersion === 2 && Boolean(parsed.campaignCompleted)) ||
         Number(levelBestScores[5]) > 0;
+      const clearedLevel8 =
+        (prevVersion === 3 && Boolean(parsed.campaignCompleted)) ||
+        Number(levelBestScores[8]) > 0;
 
       migrated.endlessUnlocked = Boolean(
-        parsed.endlessUnlocked || parsed.campaignCompleted || clearedLevel5
+        parsed.endlessUnlocked || parsed.campaignCompleted || clearedLevel5 || clearedLevel8
       );
 
-      if (prevVersion < 3 && (clearedLevel5 || parsed.campaignCompleted) && !(Number(levelBestScores[8]) > 0)) {
+      if (prevVersion < 4 && (clearedLevel8 || clearedLevel5 || parsed.campaignCompleted) && !(Number(levelBestScores[10]) > 0)) {
         migrated.campaignCompleted = false;
       }
 
@@ -114,12 +117,15 @@
       if (clearedLevel5) {
         migrated.unlockedLevel = Math.max(Number(migrated.unlockedLevel) || 1, 6);
       }
+      if (clearedLevel8) {
+        migrated.unlockedLevel = Math.max(Number(migrated.unlockedLevel) || 1, 9);
+      }
 
       migrated.unlockedLevel = Math.max(
         1,
         Math.min(LEVELS.CAMPAIGN_LEVELS.length, Number(migrated.unlockedLevel) || 1)
       );
-      if (prevVersion < 3) {
+      if (prevVersion < 4) {
         try {
           localStorage.setItem(SAVE_KEY, JSON.stringify(migrated));
         } catch (_err) {
@@ -281,6 +287,14 @@
 
   function isExtractionPoint() {
     return isCampaignLevel(8);
+  }
+
+  function isOrbitalDock() {
+    return isCampaignLevel(9);
+  }
+
+  function isBeaconStation() {
+    return isCampaignLevel(10);
   }
 
   function formatTime(seconds) {
@@ -728,6 +742,72 @@
       pCtx.fillRect(12, 25, 22, 2);
       pCtx.fillStyle = "#5effc8";
       pCtx.fillRect(18, 21, 5, 8);
+    } else if (levelId === 9) {
+      // 9. Orbital Dock: bay viewport showing Earth curve, vertical lift & checkpoint
+      pCtx.fillStyle = "#081020";
+      pCtx.fillRect(0, 0, pw, ph);
+
+      // Bay viewport window with glowing Earth curvature
+      pCtx.fillStyle = "#060b16";
+      pCtx.fillRect(14, 7, 68, 26);
+      pCtx.strokeStyle = "#263f6e";
+      pCtx.lineWidth = 1.5;
+      pCtx.strokeRect(14.5, 7.5, 67, 25);
+      pCtx.fillStyle = "#164d8a";
+      pCtx.fillRect(22, 20, 52, 12);
+      pCtx.fillStyle = "#38e8ff";
+      pCtx.fillRect(22, 19, 52, 2);
+      pCtx.fillStyle = "rgba(246, 243, 234, 0.55)";
+      pCtx.fillRect(32, 24, 18, 2);
+      pCtx.fillRect(54, 27, 12, 2);
+
+      // Vertical lift track & platforms
+      pCtx.fillStyle = "rgba(56, 232, 255, 0.35)";
+      pCtx.fillRect(42, 18, 1, 24);
+      pCtx.fillStyle = "#203864";
+      pCtx.fillRect(35, 24, 14, 5);
+      pCtx.fillStyle = "#ffb020";
+      pCtx.fillRect(35, 24, 14, 2);
+
+      pCtx.fillStyle = "#1a2c4f";
+      pCtx.fillRect(8, 41, 22, 6);
+      pCtx.fillRect(54, 30, 16, 6);
+      pCtx.fillRect(76, 28, 14, 6);
+      pCtx.fillStyle = "#38e8ff";
+      pCtx.fillRect(8, 41, 22, 2);
+      pCtx.fillRect(76, 28, 14, 2);
+      pCtx.fillStyle = "#5effc8";
+      pCtx.fillRect(54, 30, 16, 2);
+    } else if (levelId === 10) {
+      // 10. Beacon Station: starfield exterior, timed hazard & glowing Rescue Beacon
+      pCtx.fillStyle = "#060b17";
+      pCtx.fillRect(0, 0, pw, ph);
+      pCtx.fillStyle = "rgba(246, 243, 234, 0.45)";
+      [[14, 8], [32, 12], [58, 7], [78, 11], [88, 24]].forEach(([sx, sy]) => {
+        pCtx.fillRect(sx, sy, 1, 1);
+      });
+
+      // Lower hazard deck + timed emitter
+      pCtx.fillStyle = "#1a2c4f";
+      pCtx.fillRect(54, 36, 28, 6);
+      pCtx.fillStyle = "#38e8ff";
+      pCtx.fillRect(54, 36, 28, 2);
+      pCtx.fillStyle = "#ff6d1f";
+      pCtx.fillRect(63, 32, 10, 4);
+
+      // Station beacon platform & rescue beacon spire
+      pCtx.fillStyle = "#1a2c4f";
+      pCtx.fillRect(6, 28, 36, 6);
+      pCtx.fillStyle = "#38e8ff";
+      pCtx.fillRect(6, 28, 36, 2);
+      pCtx.fillStyle = "#263f6e";
+      pCtx.fillRect(14, 14, 10, 14);
+      pCtx.fillStyle = "#5effc8";
+      pCtx.fillRect(17, 16, 4, 7);
+      pCtx.fillStyle = "#38e8ff";
+      pCtx.fillRect(18, 5, 2, 9);
+      pCtx.fillStyle = "#ffb020";
+      pCtx.fillRect(16, 11, 6, 2);
     } else {
       // Endless Mode preview: endless sector portals & stepping platforms
       pCtx.strokeStyle = "rgba(56, 232, 255, 0.08)";
@@ -1146,12 +1226,18 @@
       return;
     }
 
-    // Play exit door/hatch/shuttle departure animation in L1, L5, and L8
-    if (isTrainingBay() || isLaunchBay() || isExtractionPoint()) {
+    // Play exit door/hatch/shuttle/beacon animation in L1, L5, L8, and L10
+    if (isTrainingBay() || isLaunchBay() || isExtractionPoint() || isBeaconStation()) {
       game.state = "EXITING";
       game.exitAnimActive = true;
       game.exitAnimTimer = 0;
-      game.exitAnimDuration = isExtractionPoint() ? 1.15 : isLaunchBay() ? 0.65 : 0.55;
+      game.exitAnimDuration = isExtractionPoint()
+        ? 1.15
+        : isBeaconStation()
+        ? 0.95
+        : isLaunchBay()
+        ? 0.65
+        : 0.55;
       resetInputs();
       robot.vx = 0;
       robot.vy = 0;
@@ -1163,8 +1249,8 @@
         ex.x + ex.w / 2,
         ex.y + ex.h / 2,
         isLaunchBay() || isExtractionPoint() ? "#ffd24c" : "#38e8ff",
-        14,
-        105
+        16,
+        115
       );
       return;
     }
@@ -2093,6 +2179,163 @@
     }
   }
 
+  function drawOrbitalDockBackdrop() {
+    // Interior steel hull plates of the orbital cargo bay
+    ctx.fillStyle = "#0b1426";
+    ctx.fillRect(0, 0, STAGE_W, STAGE_H);
+
+    // Wide orbital observation viewport framing Earth below/center-back
+    const winX = 152;
+    const winY = 44;
+    const winW = 656;
+    const winH = 276;
+
+    // Outer recessed hull bezel (no cyan border so viewport stays purely background)
+    ctx.fillStyle = "#111f3a";
+    ctx.fillRect(winX - 10, winY - 10, winW + 20, winH + 20);
+    ctx.strokeStyle = "#1f3560";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(winX - 9, winY - 9, winW + 18, winH + 18);
+
+    // Deep space inside the viewport
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(winX, winY, winW, winH);
+    ctx.clip();
+
+    ctx.fillStyle = "#050914";
+    ctx.fillRect(winX, winY, winW, winH);
+
+    // Crisp orbital starfield inside window
+    ctx.fillStyle = "rgba(246, 243, 234, 0.38)";
+    [
+      [190, 74], [248, 112], [312, 68], [390, 96], [462, 62], [534, 108],
+      [612, 70], [684, 92], [758, 66], [218, 152], [356, 134], [590, 144], [740, 128]
+    ].forEach(([sx, sy]) => {
+      ctx.fillRect(sx, sy, 2, 2);
+    });
+
+    // Curved Earth arc & atmosphere rim visible through the orbital window
+    const earthCenterX = STAGE_W / 2;
+    const earthCenterY = 740;
+    const earthRadius = 560;
+
+    // Outer atmospheric cyan halo
+    ctx.beginPath();
+    ctx.arc(earthCenterX, earthCenterY, earthRadius + 10, Math.PI * 1.15, Math.PI * 1.85);
+    ctx.fillStyle = "rgba(56, 232, 255, 0.16)";
+    ctx.fill();
+
+    // Ocean & continent layers on Earth disk
+    ctx.beginPath();
+    ctx.arc(earthCenterX, earthCenterY, earthRadius, Math.PI * 1.15, Math.PI * 1.85);
+    ctx.fillStyle = "#134278";
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.arc(earthCenterX, earthCenterY, earthRadius - 2, Math.PI * 1.15, Math.PI * 1.85);
+    ctx.strokeStyle = "rgba(116, 232, 255, 0.45)";
+    ctx.lineWidth = 4;
+    ctx.stroke();
+
+    // Subtle pixel landmasses and orbital cloud bands across Earth
+    ctx.fillStyle = "#1c6b58";
+    ctx.fillRect(280, 212, 118, 22);
+    ctx.fillRect(320, 234, 86, 18);
+    ctx.fillRect(540, 206, 110, 24);
+    ctx.fillRect(572, 230, 72, 18);
+
+    ctx.fillStyle = "rgba(246, 243, 234, 0.34)";
+    ctx.fillRect(236, 224, 92, 6);
+    ctx.fillRect(420, 198, 126, 7);
+    ctx.fillRect(468, 246, 140, 6);
+    ctx.fillRect(620, 228, 86, 5);
+
+    // Mullion struts dividing the viewport into three clean bay panes
+    ctx.fillStyle = "#12213d";
+    ctx.fillRect(365, winY, 10, winH);
+    ctx.fillRect(585, winY, 10, winH);
+    ctx.fillStyle = "#1d335c";
+    ctx.fillRect(368, winY, 4, winH);
+    ctx.fillRect(588, winY, 4, winH);
+
+    ctx.restore();
+
+    // Overhead crane beam & bay ceiling ribs
+    ctx.fillStyle = "#080f1f";
+    ctx.fillRect(0, 0, STAGE_W, 18);
+    ctx.fillStyle = "#182b4f";
+    ctx.fillRect(0, 18, STAGE_W, 3);
+
+    // Docked shuttle airlock bulkhead behind Level 9 start deck
+    ctx.fillStyle = "#12203b";
+    ctx.fillRect(32, 396, 44, 59);
+    ctx.fillStyle = "#192d52";
+    ctx.fillRect(38, 404, 32, 51);
+    ctx.fillStyle = "rgba(255, 176, 32, 0.35)";
+    ctx.fillRect(42, 392, 24, 3);
+  }
+
+  function drawBeaconStationBackdrop() {
+    // Deep-space exterior sky gradient
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, STAGE_H);
+    skyGrad.addColorStop(0, "#040812");
+    skyGrad.addColorStop(0.65, "#070f21");
+    skyGrad.addColorStop(1, "#0b1730");
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(0, 0, STAGE_W, STAGE_H);
+
+    // Crisp space stars
+    [
+      [42, 42], [116, 86], [198, 34], [276, 72], [354, 46], [438, 92],
+      [524, 38], [614, 78], [704, 42], [796, 88], [886, 48], [928, 114],
+      [154, 240], [386, 286], [712, 206], [858, 312], [68, 360]
+    ].forEach(([sx, sy], idx) => {
+      const twinkle = (Math.floor(game.globalTime * 2 + idx) % 4 === 0) ? 0.55 : 0.25;
+      ctx.fillStyle = `rgba(246, 243, 234, ${twinkle})`;
+      ctx.fillRect(sx, sy, 2, 2);
+    });
+
+    // Distant curved Earth limb in lower-right space background
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(840, 880, 500, Math.PI * 1.15, Math.PI * 1.75);
+    ctx.fillStyle = "rgba(19, 66, 120, 0.35)";
+    ctx.fill();
+    ctx.strokeStyle = "rgba(56, 232, 255, 0.24)";
+    ctx.lineWidth = 4;
+    ctx.stroke();
+    ctx.restore();
+
+    // Distant exterior station trusses and solar array wings (dim silhouette)
+    ctx.fillStyle = "#0e1930";
+    ctx.fillRect(280, 42, 410, 12);
+    ctx.fillStyle = "#132342";
+    for (let sx = 300; sx < 680; sx += 36) {
+      ctx.fillRect(sx, 20, 26, 22);
+      ctx.fillRect(sx, 54, 26, 22);
+    }
+
+    // Main station support tower under Beacon Station deck & central spine
+    ctx.fillStyle = "#0d172c";
+    ctx.fillRect(108, 215, 24, STAGE_H - 223);
+    ctx.fillRect(838, 281, 20, STAGE_H - 289);
+    ctx.fillStyle = "#142444";
+    for (let ty = 232; ty < STAGE_H - 24; ty += 36) {
+      ctx.fillRect(112, ty, 16, 4);
+    }
+
+    // Background comms dish silhouette near right station wing
+    ctx.fillStyle = "#111e38";
+    ctx.fillRect(465, 389, 12, STAGE_H - 397);
+    ctx.fillRect(722, 68, 10, 125);
+    ctx.fillStyle = "#1a2f56";
+    ctx.fillRect(704, 62, 46, 8);
+    const pulse = Math.floor(game.globalTime * 2.5) % 2 === 0;
+    ctx.fillStyle = pulse ? "rgba(56, 232, 255, 0.45)" : "rgba(255, 176, 32, 0.25)";
+    ctx.fillRect(725, 56, 4, 6);
+  }
+
   function drawBackground() {
     // Dark navy workshop backdrop
     ctx.fillStyle = "#0b1324";
@@ -2112,6 +2355,10 @@
       drawSkyFreightBackdrop();
     } else if (isExtractionPoint()) {
       drawExtractionPointBackdrop();
+    } else if (isOrbitalDock()) {
+      drawOrbitalDockBackdrop();
+    } else if (isBeaconStation()) {
+      drawBeaconStationBackdrop();
     }
 
     // Subtle blueprint grid
@@ -2122,7 +2369,9 @@
       isLaunchBay() ||
       isRooftopRelay() ||
       isSkyFreight() ||
-      isExtractionPoint();
+      isExtractionPoint() ||
+      isOrbitalDock() ||
+      isBeaconStation();
     ctx.strokeStyle = hasCustomBackdrop ? "rgba(56, 232, 255, 0.035)" : "rgba(56, 232, 255, 0.055)";
     ctx.lineWidth = 1;
     ctx.beginPath();
@@ -2645,6 +2894,86 @@
     }
   }
 
+  /**
+   * Draws the Level 10 Rescue Beacon spire and animates an energizing signal
+   * pulse & skyward transmission beam when activated by the robot.
+   */
+  function drawRescueBeaconExit(ex, pulse) {
+    const t = game.exitAnimActive
+      ? Math.min(1, game.exitAnimTimer / game.exitAnimDuration)
+      : 0;
+    const cx = Math.round(ex.x + ex.w / 2);
+    const baseY = ex.y + ex.h;
+
+    // Expanding signal beam & pulse halo when activated
+    if (game.exitAnimActive) {
+      const beamAlpha = Math.min(0.85, t * 1.4);
+      const beamW = Math.round(8 + Math.sin(t * 24) * 3 + t * 10);
+      ctx.fillStyle = `rgba(56, 232, 255, ${beamAlpha * 0.45})`;
+      ctx.fillRect(cx - beamW / 2 - 4, 0, beamW + 8, ex.y + 18);
+      ctx.fillStyle = `rgba(210, 252, 255, ${beamAlpha})`;
+      ctx.fillRect(cx - beamW / 2, 0, beamW, ex.y + 18);
+
+      const ringR = Math.round(14 + t * 68);
+      ctx.save();
+      ctx.strokeStyle = t > 0.4 ? "rgba(94, 255, 200, 0.7)" : "rgba(255, 176, 32, 0.7)";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(cx, ex.y + 26, ringR, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Idle ambient aura
+    ctx.fillStyle = `rgba(56, 232, 255, ${0.14 * pulse + t * 0.25})`;
+    ctx.fillRect(ex.x - 6, ex.y + 12, ex.w + 12, ex.h - 12);
+
+    // Pedestal base
+    ctx.fillStyle = "#1c3057";
+    ctx.fillRect(ex.x + 2, baseY - 14, ex.w - 4, 14);
+    ctx.fillStyle = "#ffb020";
+    ctx.fillRect(ex.x + 6, baseY - 5, ex.w - 12, 3);
+
+    // Side structural fins & central housing
+    ctx.fillStyle = "#263f6e";
+    ctx.fillRect(ex.x + 8, ex.y + 22, ex.w - 16, ex.h - 36);
+    ctx.fillStyle = "#3a5b99";
+    ctx.fillRect(ex.x + 4, ex.y + 32, 5, 20);
+    ctx.fillRect(ex.x + ex.w - 9, ex.y + 32, 5, 20);
+
+    // Glowing cyan energy core
+    const coreColor = game.exitAnimActive ? "#d8ffff" : "#38e8ff";
+    ctx.fillStyle = "#081224";
+    ctx.fillRect(cx - 8, ex.y + 26, 16, 26);
+    ctx.fillStyle = coreColor;
+    ctx.fillRect(cx - 5, ex.y + 29, 10, 20);
+
+    // Upper transponder spire & top emitter orb
+    ctx.fillStyle = "#5c78ab";
+    ctx.fillRect(cx - 2, ex.y + 6, 4, 18);
+    ctx.fillStyle = "#ffb020";
+    ctx.fillRect(cx - 7, ex.y + 16, 14, 3);
+    ctx.fillStyle = game.exitAnimActive ? "#fff4bd" : `rgba(94, 255, 200, ${0.65 + 0.35 * pulse})`;
+    ctx.fillRect(cx - 5, ex.y, 10, 8);
+
+    // Lit BEACON sign above spire
+    const signW = 64;
+    const signH = 15;
+    const signX = Math.round(cx - signW / 2);
+    const signY = ex.y - 21;
+    ctx.fillStyle = "rgba(94, 255, 200, 0.2)";
+    ctx.fillRect(signX - 2, signY - 2, signW + 4, signH + 4);
+    ctx.fillStyle = "#0a1326";
+    ctx.fillRect(signX, signY, signW, signH);
+    ctx.strokeStyle = game.exitAnimActive ? "#5effc8" : "#38e8ff";
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(signX + 0.5, signY + 0.5, signW - 1, signH - 1);
+    ctx.fillStyle = "#f6f3ea";
+    ctx.font = "700 10px 'Segoe UI', sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("BEACON", cx, signY + 11);
+  }
+
   function drawBatteriesAndExit() {
     if (!game.level) return;
 
@@ -2693,6 +3022,11 @@
 
     if (isExtractionPoint()) {
       drawExtractionShuttleExit(ex, pulse);
+      return;
+    }
+
+    if (isBeaconStation()) {
+      drawRescueBeaconExit(ex, pulse);
       return;
     }
 

@@ -1,6 +1,6 @@
 # Robot Leap (G0045)
 
-**Robot Leap** is an easy 2D charge-jump platformer built with HTML, CSS, vanilla JavaScript, and HTML5 Canvas. You control **Unit G0045**, a small repair robot equipped with a charge-powered jump module, crossing eight handcrafted chambers from the indoor test bay out across station rooftops to the extraction shuttle—and unlocking Endless Mode once the campaign is complete.
+**Robot Leap** is an easy 2D charge-jump platformer built with HTML, CSS, vanilla JavaScript, and HTML5 Canvas. You control **Unit G0045**, a small repair robot equipped with a charge-powered jump module, crossing ten handcrafted chambers from the indoor test bay out across station rooftops, orbital cargo docks, and the rescue beacon—and unlocking Endless Mode once the campaign is complete.
 
 ## Project Structure
 
@@ -18,7 +18,7 @@ robot-leap/
 ## Features
 
 - **Charge-Jump Physics**: Hold Jump while grounded to compress and charge the jump module; release to leap. Watch the live color-changing meter beside the robot to judge low, medium, and high jumps.
-- **Eight Campaign Chambers**:
+- **Ten Campaign Chambers**:
   1. **Training Bay** — Workshop practice zone with a first-visit hint, low/medium/high charge jumps, an optional high-ledge battery, and a sliding workshop exit door.
   2. **Conveyor Room** — Introduces a moving shuttle platform and a patrolling spark drone, with safe observation spots to read timing.
   3. **Core Chamber** — Reactor chamber combining varied platform heights, a switching hazard with clear `SAFE` / `! WARN` / `! ACTIVE` cues, a halfway checkpoint, and a final long jump.
@@ -26,7 +26,9 @@ robot-leap/
   5. **Launch Bay** — Hangar chamber featuring a short jump under a low gantry beam, a checkpoint, a moving-platform crossing, and a final charged leap into the opening escape hatch leading outdoors.
   6. **Rooftop Relay** — Night skyline outside the escape hatch with rain and blinking antennas, combining a short hop under an overhang with a full-charge leap across a wide rooftop gap.
   7. **Sky Freight** — Suspended cargo yard introducing a predictable vertical freight lift from a safe boarding ledge, an optional side-platform battery, and a checkpoint before the final crossing.
-  8. **Extraction Point** — Shuttle landing pad finale combining a timed hazard, moving platform, checkpoint, and final charged jump into the extraction shuttle for liftoff.
+  8. **Extraction Point** — Shuttle landing pad combining a timed hazard, moving platform, checkpoint, and final charged jump into the extraction shuttle for orbital liftoff.
+  9. **Orbital Dock** — Interior orbital cargo bay overlooking Earth through a wide viewport, featuring a safe boarding ledge, a vertical cargo lift, an optional side battery, and a checkpoint before the final bay crossing.
+  10. **Beacon Station** — Outer-station finale featuring a moving platform, a safe hazard observation ledge, a timed hazard, a checkpoint, and a full-charge leap to activate the Rescue Beacon.
 - **Endless Mode**: Unlocks after clearing the campaign (and stays unlocked for returning players who already earned it). Generates an infinite sequence of tested single-screen rooms with gradually scaling gaps and hazard timing, saving best room count and best score in `localStorage`.
 - **Lives, Scoring & Auto-Pause**: 3 lives per run, non-duplicating battery pickups (`+100`), level completion bonus (`+300`), and automatic pause when the browser tab loses focus.
 

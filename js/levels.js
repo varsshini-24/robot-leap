@@ -470,6 +470,124 @@
         { id: "l8_b3", x: 438, y: 115 }
       ],
       exit: { x: 102, y: 118, w: 66, h: 57 }
+    },
+
+    // ----------------------------------------------------------------------
+    // LEVEL 9: Orbital Dock
+    // Continuation inside an orbital cargo bay overlooking Earth:
+    // safe boarding ledge, predictable vertical cargo lift, optional side
+    // battery, checkpoint before the final crossing, and airlock exit.
+    // ----------------------------------------------------------------------
+    {
+      id: 9,
+      name: "9. Orbital Dock",
+      subtitle: "Orbital Cargo Bay",
+      description: "Ride the orbital cargo lift and cross the bay above Earth.",
+      spawn: { x: 54, y: 419 },
+      showTutorialHint: false,
+      labels: [
+        { x: 245, y: 391, text: "BOARD LIFT" },
+        { x: 230, y: 190, text: "BONUS" },
+        { x: 403, y: 162, text: "CARGO LIFT" },
+        { x: 728, y: 280, text: "FINAL CROSSING" }
+      ],
+      platforms: [
+        // Arrival deck beside docked shuttle airlock
+        { x: 24, y: 455, w: 120, h: 26 },
+        // Safe boarding ledge facing the vertical cargo lift
+        { x: 185, y: 405, w: 120, h: 24 },
+        // Optional side cargo platform holding bonus battery
+        { x: 175, y: 155, w: 110, h: 22 },
+        // Checkpoint before the final orbital bay crossing
+        { x: 505, y: 265, w: 135, h: 26, isCheckpoint: true },
+        // Airlock exit deck across the bay gap
+        { x: 815, y: 245, w: 115, h: 28 }
+      ],
+      movingPlatforms: [
+        // Predictable vertical cargo lift pausing cleanly at top and bottom
+        {
+          x: 355,
+          y: 390,
+          w: 96,
+          h: 20,
+          yMin: 185,
+          yMax: 390,
+          speed: 76,
+          pauseTime: 0.75
+        }
+      ],
+      patrolHazards: [],
+      switchHazards: [],
+      batteries: [
+        { id: "l9_b1", x: 230, y: 120 }, // Optional side battery
+        { id: "l9_b2", x: 572, y: 230 },
+        { id: "l9_b3", x: 728, y: 160 }
+      ],
+      exit: { x: 865, y: 193, w: 38, h: 52 }
+    },
+
+    // ----------------------------------------------------------------------
+    // LEVEL 10: Beacon Station
+    // Exterior station finale: moving platform, safe ledge to watch the
+    // timed hazard cycle, checkpoint before the final sequence, and a
+    // full-charge jump to the rescue beacon.
+    // ----------------------------------------------------------------------
+    {
+      id: 10,
+      name: "10. Beacon Station",
+      subtitle: "Outer Station Rescue Beacon",
+      description: "Cross the exterior array, time the hazard, and fire the rescue beacon.",
+      spawn: { x: 54, y: 429 },
+      showTutorialHint: false,
+      labels: [
+        { x: 487, y: 396, text: "OBSERVE" },
+        { x: 663, y: 348, text: "WATCH CYCLE" },
+        { x: 440, y: 215, text: "FULL CHARGE" }
+      ],
+      platforms: [
+        // Exterior catwalk start
+        { x: 24, y: 465, w: 115, h: 26 },
+        // Safe observation ledge before the timed hazard
+        { x: 430, y: 365, w: 115, h: 24 },
+        // Timed hazard deck
+        { x: 590, y: 315, w: 145, h: 24 },
+        // Checkpoint before the final sequence
+        { x: 785, y: 255, w: 140, h: 26, isCheckpoint: true },
+        // Upper launch deck for final full-charge jump
+        { x: 530, y: 195, w: 115, h: 24 },
+        // Rescue beacon station platform
+        { x: 45, y: 185, w: 305, h: 30 }
+      ],
+      movingPlatforms: [
+        {
+          x: 180,
+          y: 410,
+          w: 95,
+          h: 20,
+          xMin: 175,
+          xMax: 295,
+          speed: 92,
+          pauseTime: 0.4
+        }
+      ],
+      patrolHazards: [],
+      switchHazards: [
+        {
+          x: 625,
+          y: 293,
+          w: 76,
+          h: 22,
+          offDuration: 1.5,
+          warnDuration: 0.85,
+          onDuration: 1.25
+        }
+      ],
+      batteries: [
+        { id: "l10_b1", x: 487, y: 330 },
+        { id: "l10_b2", x: 663, y: 260 },
+        { id: "l10_b3", x: 440, y: 120 }
+      ],
+      exit: { x: 96, y: 113, w: 48, h: 72 }
     }
   ];
 

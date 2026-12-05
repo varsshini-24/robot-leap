@@ -441,8 +441,11 @@ body {
 
 /* Level Select Grid */
 #screen-levels .panel-wide {
-  max-width: 904px;
-  padding: 15px 18px;
+  max-width: 908px;
+  max-height: 100%;
+  padding: 13px 16px;
+  display: flex;
+  flex-direction: column;
 }
 
 #screen-levels .panel-wide h2 {
@@ -450,19 +453,24 @@ body {
 }
 
 #screen-levels .panel-wide .subtitle {
-  margin: 2px 0 10px;
+  margin: 2px 0 8px;
   font-size: 0.9rem;
 }
 
 #screen-levels .panel-footer {
-  margin-top: 10px;
+  margin-top: 8px;
 }
 
 .level-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
+  gap: 7px;
   text-align: left;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(56, 232, 255, 0.4) rgba(8, 14, 28, 0.5);
 }
 
 .level-card {
@@ -470,7 +478,7 @@ body {
   flex-direction: row;
   align-items: center;
   gap: 9px;
-  padding: 7px 9px;
+  padding: 6px 8px;
   background: var(--bg-card);
   border: 2px solid var(--border-subtle);
   border-radius: 8px;
